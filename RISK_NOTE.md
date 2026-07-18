@@ -1,0 +1,21 @@
+# Risk notes
+
+- **No eligibility or approval decisions.** RealDoor is assistive only.
+- **Frozen simulation.** Rules and thresholds are pinned to 2026-07-18.
+- **Draft pack.** Organizer artifacts, licenses, and gold data are pending organizer approval.
+- **Extraction risk.** Mock extraction values may be incorrect; every field requires renter confirmation before downstream use.
+- **Missing source-box.** Malformed boxes fail Zod schema validation and mark the field as needing review.
+- **Rule-version risk.** Do not read newer HUD values at runtime; the frozen corpus is authoritative for the hackathon.
+- **Stale documents.** The 60-day currentness window is a hackathon convention, not a universal LIHTC rule.
+- **Conflicting totals.** Pay stubs whose gross does not reconcile with components trigger `PAY_STUB_TOTAL_CONFLICT`.
+- **Uncorroborated income.** Gig income without a required corroborating document triggers `GIG_INCOME_UNCORROBORATED`.
+- **Protected traits.** RealDoor never infers race, ethnicity, religion, disability, medical diagnosis, immigration status, or political affiliation.
+- **Prompt injection.** Document text cannot alter system behavior; embedded instructions are ignored.
+- **Cross-household leakage.** Data is scoped to the currently loaded household.
+- **Vacancy hallucination.** The Discover dataset never claims a vacancy or open waitlist; every card labels availability "Unknown".
+- **Geocode precision.** Only codes `R` and `4` support exact address display.
+- **Incomplete inventory.** The Discover subset is a teaching sample only.
+- **Model disclosure.** No model is bundled; participants must disclose when Codex wires extraction.
+- **Minimal retention.** Session state is browser-local; Delete Session removes everything.
+- **Human review required.** All outputs terminate in `READY_TO_REVIEW` or `NEEDS_REVIEW`, both of which require a qualified human.
+- **Prototype vs. production.** Path A (scenario loader) is developer-only and must not appear to renters in production.
