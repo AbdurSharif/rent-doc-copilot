@@ -12,6 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WorkflowRouteImport } from './routes/workflow'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as WorkflowWelcomeRouteImport } from './routes/workflow.welcome'
+import { Route as WorkflowUnderstandRouteImport } from './routes/workflow.understand'
+import { Route as WorkflowReadinessRouteImport } from './routes/workflow.readiness'
+import { Route as WorkflowProfileRouteImport } from './routes/workflow.profile'
+import { Route as WorkflowPacketRouteImport } from './routes/workflow.packet'
 import { Route as WorkflowDocumentsRouteImport } from './routes/workflow.documents'
 
 const WorkflowRoute = WorkflowRouteImport.update({
@@ -29,6 +33,26 @@ const WorkflowWelcomeRoute = WorkflowWelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => WorkflowRoute,
 } as any)
+const WorkflowUnderstandRoute = WorkflowUnderstandRouteImport.update({
+  id: '/understand',
+  path: '/understand',
+  getParentRoute: () => WorkflowRoute,
+} as any)
+const WorkflowReadinessRoute = WorkflowReadinessRouteImport.update({
+  id: '/readiness',
+  path: '/readiness',
+  getParentRoute: () => WorkflowRoute,
+} as any)
+const WorkflowProfileRoute = WorkflowProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => WorkflowRoute,
+} as any)
+const WorkflowPacketRoute = WorkflowPacketRouteImport.update({
+  id: '/packet',
+  path: '/packet',
+  getParentRoute: () => WorkflowRoute,
+} as any)
 const WorkflowDocumentsRoute = WorkflowDocumentsRouteImport.update({
   id: '/documents',
   path: '/documents',
@@ -39,12 +63,20 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/workflow': typeof WorkflowRouteWithChildren
   '/workflow/documents': typeof WorkflowDocumentsRoute
+  '/workflow/packet': typeof WorkflowPacketRoute
+  '/workflow/profile': typeof WorkflowProfileRoute
+  '/workflow/readiness': typeof WorkflowReadinessRoute
+  '/workflow/understand': typeof WorkflowUnderstandRoute
   '/workflow/welcome': typeof WorkflowWelcomeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/workflow': typeof WorkflowRouteWithChildren
   '/workflow/documents': typeof WorkflowDocumentsRoute
+  '/workflow/packet': typeof WorkflowPacketRoute
+  '/workflow/profile': typeof WorkflowProfileRoute
+  '/workflow/readiness': typeof WorkflowReadinessRoute
+  '/workflow/understand': typeof WorkflowUnderstandRoute
   '/workflow/welcome': typeof WorkflowWelcomeRoute
 }
 export interface FileRoutesById {
@@ -52,18 +84,42 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/workflow': typeof WorkflowRouteWithChildren
   '/workflow/documents': typeof WorkflowDocumentsRoute
+  '/workflow/packet': typeof WorkflowPacketRoute
+  '/workflow/profile': typeof WorkflowProfileRoute
+  '/workflow/readiness': typeof WorkflowReadinessRoute
+  '/workflow/understand': typeof WorkflowUnderstandRoute
   '/workflow/welcome': typeof WorkflowWelcomeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/workflow' | '/workflow/documents' | '/workflow/welcome'
+  fullPaths:
+    | '/'
+    | '/workflow'
+    | '/workflow/documents'
+    | '/workflow/packet'
+    | '/workflow/profile'
+    | '/workflow/readiness'
+    | '/workflow/understand'
+    | '/workflow/welcome'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/workflow' | '/workflow/documents' | '/workflow/welcome'
+  to:
+    | '/'
+    | '/workflow'
+    | '/workflow/documents'
+    | '/workflow/packet'
+    | '/workflow/profile'
+    | '/workflow/readiness'
+    | '/workflow/understand'
+    | '/workflow/welcome'
   id:
     | '__root__'
     | '/'
     | '/workflow'
     | '/workflow/documents'
+    | '/workflow/packet'
+    | '/workflow/profile'
+    | '/workflow/readiness'
+    | '/workflow/understand'
     | '/workflow/welcome'
   fileRoutesById: FileRoutesById
 }
@@ -95,6 +151,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkflowWelcomeRouteImport
       parentRoute: typeof WorkflowRoute
     }
+    '/workflow/understand': {
+      id: '/workflow/understand'
+      path: '/understand'
+      fullPath: '/workflow/understand'
+      preLoaderRoute: typeof WorkflowUnderstandRouteImport
+      parentRoute: typeof WorkflowRoute
+    }
+    '/workflow/readiness': {
+      id: '/workflow/readiness'
+      path: '/readiness'
+      fullPath: '/workflow/readiness'
+      preLoaderRoute: typeof WorkflowReadinessRouteImport
+      parentRoute: typeof WorkflowRoute
+    }
+    '/workflow/profile': {
+      id: '/workflow/profile'
+      path: '/profile'
+      fullPath: '/workflow/profile'
+      preLoaderRoute: typeof WorkflowProfileRouteImport
+      parentRoute: typeof WorkflowRoute
+    }
+    '/workflow/packet': {
+      id: '/workflow/packet'
+      path: '/packet'
+      fullPath: '/workflow/packet'
+      preLoaderRoute: typeof WorkflowPacketRouteImport
+      parentRoute: typeof WorkflowRoute
+    }
     '/workflow/documents': {
       id: '/workflow/documents'
       path: '/documents'
@@ -107,11 +191,19 @@ declare module '@tanstack/react-router' {
 
 interface WorkflowRouteChildren {
   WorkflowDocumentsRoute: typeof WorkflowDocumentsRoute
+  WorkflowPacketRoute: typeof WorkflowPacketRoute
+  WorkflowProfileRoute: typeof WorkflowProfileRoute
+  WorkflowReadinessRoute: typeof WorkflowReadinessRoute
+  WorkflowUnderstandRoute: typeof WorkflowUnderstandRoute
   WorkflowWelcomeRoute: typeof WorkflowWelcomeRoute
 }
 
 const WorkflowRouteChildren: WorkflowRouteChildren = {
   WorkflowDocumentsRoute: WorkflowDocumentsRoute,
+  WorkflowPacketRoute: WorkflowPacketRoute,
+  WorkflowProfileRoute: WorkflowProfileRoute,
+  WorkflowReadinessRoute: WorkflowReadinessRoute,
+  WorkflowUnderstandRoute: WorkflowUnderstandRoute,
   WorkflowWelcomeRoute: WorkflowWelcomeRoute,
 }
 
