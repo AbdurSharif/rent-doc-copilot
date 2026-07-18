@@ -13,6 +13,49 @@ DocumentType = Literal[
 ]
 
 
+FieldName = Literal[
+    "person_name",
+    "household_size",
+    "address",
+    "application_date",
+    "pay_date",
+    "pay_period_start",
+    "pay_period_end",
+    "pay_frequency",
+    "regular_hours",
+    "hourly_rate",
+    "gross_pay",
+    "net_pay",
+    "document_date",
+    "weekly_hours",
+    "monthly_benefit",
+    "benefit_frequency",
+    "statement_month",
+    "gross_receipts",
+    "platform_fees",
+    "untrusted_instruction_text",
+]
+
+
+class ModelField(BaseModel):
+    """
+    Strict structure produced by the extraction model.
+
+    Values remain strings until the local validation layer normalizes them.
+    """
+
+    field: FieldName
+    value: str | None = None
+    evidence_text: str | None = None
+    page: int = Field(ge=1)
+    confidence: float = Field(ge=0, le=1)
+
+
+class ModelDocument(BaseModel):
+    document_type: DocumentType
+    fields: list[ModelField] = Field(default_factory=list)
+
+
 class ExtractedField(BaseModel):
     field: str
     value: Any | None = None
