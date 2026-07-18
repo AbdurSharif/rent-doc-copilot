@@ -52,6 +52,15 @@ class PipelineUtilityTests(unittest.TestCase):
             "biweekly",
         )
 
+    def test_removes_embedded_watermark_from_address(self):
+        self.assertEqual(
+            normalize_value(
+                "address",
+                "14 LanternREALWay, Boston, MA 02118",
+            ),
+            "14 Lantern Way, Boston, MA 02118",
+        )
+
 
 @unittest.skipUnless(
     DOCUMENT_DIRECTORY.exists(),

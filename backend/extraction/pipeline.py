@@ -113,6 +113,17 @@ def normalize_value(
     if not value:
         return None
 
+    # Synthetic fixtures contain a diagonal "NOT A REAL DOCUMENT"
+    # watermark. PDF extraction can insert the uppercase word REAL
+    # between adjacent address words, such as LanternREALWay.
+    value = re.sub(
+        r"(?<=[A-Za-z])\s*REAL\s*(?=[A-Za-z])",
+        " ",
+        value,
+    )
+    value = re.sub(r"\s+", " ", value).strip()
+    value = re.sub(r"\s+,", ",", value)
+
     numeric_value = (
         value
         .replace("$", "")
