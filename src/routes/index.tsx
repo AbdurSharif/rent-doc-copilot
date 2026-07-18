@@ -35,7 +35,7 @@ function Landing() {
               <Link to="/workflow/welcome">Start the workflow<ArrowRight className="ml-2 h-4 w-4" aria-hidden /></Link>
             </Button>
             <Button asChild variant="outline" size="lg">
-              <Link to="/workflow/documents">Load an organizer scenario<PlayCircle className="ml-2 h-4 w-4" aria-hidden /></Link>
+              <Link to="/workflow/documents">Upload documents<PlayCircle className="ml-2 h-4 w-4" aria-hidden /></Link>
             </Button>
             <Button asChild variant="ghost" size="lg">
               <Link to="/sources"><BookOpen className="mr-2 h-4 w-4" aria-hidden />Sources &amp; licenses</Link>

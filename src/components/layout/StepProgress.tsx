@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 
 const STEPS = [
   { n: 1, label: "Welcome & Consent", to: "/workflow/welcome" },
-  { n: 2, label: "Upload or Load Documents", to: "/workflow/documents" },
+  { n: 2, label: "Upload Documents", to: "/workflow/documents" },
   { n: 3, label: "Review & Confirm Profile", to: "/workflow/profile" },
   { n: 4, label: "Understand Income & Rules", to: "/workflow/understand" },
   { n: 5, label: "Prepare Document Readiness", to: "/workflow/readiness" },
@@ -14,12 +14,13 @@ const STEPS = [
 export function StepProgress() {
   const step = useSession((s) => s.step);
   const consentDone = useSession((s) => !!s.consent.acceptedAt);
-  const scenario = useSession((s) => s.loadedScenario);
+  const sessionId = useSession((s) => s.sessionId);
+  const fieldCount = useSession((s) => s.fieldOrder.length);
 
   const canAccess = (n: number) => {
     if (n === 1) return true;
-    if (!consentDone) return false;
-    if (n >= 3 && !scenario) return false;
+    if (!consentDone || !sessionId) return false;
+    if (n >= 3 && fieldCount === 0) return false;
     return true;
   };
 

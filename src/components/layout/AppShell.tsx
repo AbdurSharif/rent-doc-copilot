@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, Info, ShieldCheck, XCircle, Trash2, FlaskConical } from "lucide-react";
+import { AlertTriangle, Info, ShieldCheck, XCircle, Trash2, FlaskConical, Loader2 } from "lucide-react";
 import { useSession } from "@/store/session";
 import { useState, type ReactNode } from "react";
 import { CHALLENGE, FEATURES } from "@/config/challenge";
@@ -83,11 +83,14 @@ function NavLink({ to, active, children }: { to: string; active: boolean; childr
 function DeleteSessionButton() {
   const [open, setOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const del = useSession((s) => s.deleteSession);
+  const sessionId = useSession((s) => s.sessionId);
   const nav = useNavigate();
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)} aria-label="Delete session">
+      <Button variant="outline" size="sm" disabled={!sessionId} onClick={() => { setDeleteError(null); setOpen(true); }} aria-label="Delete session">
         <Trash2 className="h-4 w-4 mr-1" aria-hidden />Delete
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -95,17 +98,23 @@ function DeleteSessionButton() {
           <DialogHeader>
             <DialogTitle>Delete this session</DialogTitle>
             <DialogDescription>
-              This removes all local session data: uploads, extracted fields, corrections, notes, calculations, checklists, packet configuration, and consent log. Type <strong>DELETE</strong> to confirm.
+              This permanently deletes uploaded PDFs and session records from the backend, then clears the browser's saved session ID and display state. Type <strong>DELETE</strong> to confirm.
             </DialogDescription>
           </DialogHeader>
           <Input aria-label="Type DELETE to confirm" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="DELETE" />
+          {deleteError && <p role="alert" className="text-sm text-destructive">{deleteError}</p>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button
               variant="destructive"
-              disabled={confirmText !== "DELETE"}
-              onClick={() => { del(); setOpen(false); setConfirmText(""); nav({ to: "/deleted" }); }}
-            ><XCircle className="h-4 w-4 mr-1" aria-hidden />Delete session</Button>
+              disabled={confirmText !== "DELETE" || deleting}
+              onClick={async () => {
+                setDeleting(true); setDeleteError(null);
+                try { await del(); setOpen(false); setConfirmText(""); nav({ to: "/deleted" }); }
+                catch (error) { setDeleteError(error instanceof Error ? error.message : "The session could not be deleted."); }
+                finally { setDeleting(false); }
+              }}
+            >{deleting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden /> : <XCircle className="h-4 w-4 mr-1" aria-hidden />}{deleting ? "Deleting…" : "Delete session"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

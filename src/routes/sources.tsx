@@ -66,13 +66,13 @@ function SourcesPage() {
 
         <section className="paper-card p-5">
           <h2 className="font-serif text-xl mb-3">Model disclosure</h2>
-          <p className="text-sm text-muted-foreground">No LLM is bundled in this prototype. When Codex wires the extraction pipeline, participants must complete this disclosure.</p>
+          <p className="text-sm text-muted-foreground">The FastAPI backend uses the operator-configured OpenAI model for structured document extraction. Participants must complete the model disclosure with the deployed provider and account settings.</p>
           <ul className="text-sm mt-3 space-y-1 list-disc pl-5">
             <li>Provider</li><li>Exact model / version</li><li>Intended purpose</li>
             <li>Data-retention setting</li><li>Usage terms</li>
             <li>Redistribution restrictions</li><li>Date reviewed</li>
           </ul>
-          <p className="text-xs text-muted-foreground mt-2">API keys are never exposed to the browser. Server-side extraction will run in Supabase Edge Functions and delete uploads after processing.</p>
+          <p className="text-xs text-muted-foreground mt-2">API keys are never exposed to the browser. Server-side extraction runs in FastAPI; uploaded PDFs are stored in the session runtime until the renter deletes the session.</p>
         </section>
       </div>
     </AppShell>

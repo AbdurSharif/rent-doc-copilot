@@ -49,8 +49,8 @@ export function GeographyExplanation() {
 
 export function FixtureModeNotice() {
   return (
-    <Notice tone="warn" title="Document fixture mode">
-      The organizer PDF and gold source-box assets have not yet been connected. The prototype uses labeled placeholder previews and mock extractions. All integrations are replaceable through typed adapters.
+    <Notice tone="safety" title="Backend-connected workflow">
+      Session creation, PDF storage, extraction, field confirmation, deterministic evaluation, rules Q&amp;A, and deletion use the configured RealDoor API. API keys remain on the server.
     </Notice>
   );
 }
