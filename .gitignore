@@ -48,3 +48,4 @@ predictions.jsonl
 # Extraction evaluation artifacts
 .cache/
 evaluation_report.json
+adversarial_report.json
