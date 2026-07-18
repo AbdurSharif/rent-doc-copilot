@@ -54,6 +54,57 @@ bun run dev
 Open `/` and start the workflow, or jump to `/workflow/documents` and load an
 organizer scenario in prototype mode.
 
+## Backend
+
+The deterministic Python backend is the rules-and-math foundation for RealDoor.
+It reads the organizer pack without copying it, annualizes renter-confirmed
+recurring income with `Decimal`, compares it with the frozen 60% AMI table,
+checks evidence readiness, and returns source citations. It does not make
+eligibility determinations; every evaluation includes `No eligibility
+determination is included.`
+
+Use Python 3.11 or newer to create a project-local environment and install the
+backend dependencies:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+Copy-Item .env.example .env
+```
+
+Set `REALDOOR_PACK_PATH` in `.env` to the absolute path of the organizer pack.
+It must contain `rules/rule_corpus.jsonl` and
+`data/mtsp_2026_boston_cambridge_quincy.csv`. The organizer pack remains
+external reference data and is never copied into this repository.
+
+Run the API locally:
+
+```powershell
+$env:REALDOOR_PACK_PATH = (Get-Content .env | ForEach-Object { if ($_ -like 'REALDOOR_PACK_PATH=*') { $_.Substring('REALDOOR_PACK_PATH='.Length) } })
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload
+```
+
+Run backend tests:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+```
+
+Run the organizer tests unchanged from the organizer-pack root:
+
+```powershell
+python -B -m unittest discover -s starter/tests -v
+```
+
+Sessions are renter-controlled local records. With affirmative consent, the
+backend stores session metadata in `.runtime/realdoor.sqlite3` and uploaded PDF
+bytes only under `.runtime/sessions/<session-id>/documents/`. Deleting a
+session removes both its directory and associated SQLite rows. See
+[the backend contract](docs/BACKEND_CONTRACT.md) and
+[the session lifecycle](docs/SESSION_LIFECYCLE.md) for API details, including
+structured, page-cited extraction candidates that renters must confirm or
+correct before evaluation.
+
 ## Documentation
 
 - `ARCHITECTURE.md` — component/service map, adapters, future Supabase wiring
