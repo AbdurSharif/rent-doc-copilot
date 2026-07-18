@@ -177,6 +177,7 @@ class ExtractedFieldInput(StrictModel):
     field_name: Annotated[str, Field(min_length=1)]
     extracted_value: str | int | float
     confidence: Annotated[float, Field(ge=0, le=1)]
+    evidence_text: Annotated[str, Field(min_length=1)] | None = None
     page_number: Annotated[int, Field(ge=1)]
     bbox: tuple[float, float, float, float]
     bbox_units: Literal["pdf_points_bottom_left_origin"]
@@ -211,6 +212,7 @@ class ExtractedField(StrictModel):
     field_name: str
     extracted_value: object
     confidence: float
+    evidence_text: str | None
     page_number: int
     bbox: tuple[float, float, float, float]
     bbox_units: str

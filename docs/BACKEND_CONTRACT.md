@@ -94,6 +94,9 @@ All timestamps are UTC ISO-8601 values. Session IDs and document IDs are UUID4 s
 | `GET` | `/sessions/{session_id}` | Retrieve summary and counts. |
 | `POST` | `/sessions/{session_id}/documents` | Upload one temporary PDF using multipart form data. |
 | `GET` | `/sessions/{session_id}/documents` | List document metadata only. |
+| `POST` | `/sessions/{session_id}/documents/{document_id}/extract` | Run server-side extraction and persist unconfirmed fields. |
+| `POST` | `/sessions/{session_id}/documents/{document_id}/extraction` | Submit structured fields through the manual ingestion contract. |
+| `GET` | `/sessions/{session_id}/documents/{document_id}/extraction` | Retrieve persisted extraction fields. |
 | `PUT` | `/sessions/{session_id}/evaluation` | Persist a confirmed evaluation and create a profile version. |
 | `GET` | `/sessions/{session_id}/evaluation` | Retrieve the latest persisted input and output. |
 | `GET` | `/sessions/{session_id}/corrections` | List corrections oldest first. |
@@ -181,15 +184,17 @@ Deletion returns counts determined before removal:
 
 After a successful deletion, every session endpoint for that ID returns `404`; a repeated deletion also returns `404`.
 
-Person 1’s frontend should create a consented session, upload a selected PDF, submit only renter-confirmed fields to the session evaluation route, render changed paths/corrections/audit data, and offer deletion. Person 3’s extraction pipeline will eventually prepare structured field candidates for renter confirmation; it does not send raw extracted document text to audit logs.
+The frontend should create a consented session, upload a selected PDF, invoke the session-scoped extraction trigger, render unconfirmed field candidates for renter action, display changed paths/corrections/audit data, and offer deletion. The integrated extraction package prepares traceable candidates only; it never confirms values, calculates income, sets readiness, or writes raw document text to audit logs.
 
 ## Structured extraction confirmation
 
-`POST /sessions/{session_id}/documents/{document_id}/extraction` accepts structured fields supplied by a future extraction component; it does not upload, parse, or inspect PDF text. The uploaded document must already have the same document type. The accepted document types are `application_summary`, `pay_stub`, `employment_letter`, `benefit_letter`, and `gig_statement`.
+`POST /sessions/{session_id}/documents/{document_id}/extraction` remains the manual structured-ingestion endpoint. The uploaded document must already have the same document type. `POST /sessions/{session_id}/documents/{document_id}/extract` is the server-side extraction trigger: it resolves only that session's stored PDF, runs local PDF reading or OCR, invokes the configured structured extraction model off the async event loop, adapts the output into the same ingestion contract, and returns the persisted fields. If upload metadata omitted a document type, the locally validated model classification is stored; a conflicting supplied type is rejected. The accepted document types are `application_summary`, `pay_stub`, `employment_letter`, `benefit_letter`, and `gig_statement`.
 
 Every submitted field includes an allowlisted `field_name`, scalar `extracted_value`, `confidence` from 0 through 1, `page_number`, a four-number `bbox`, and `bbox_units: "pdf_points_bottom_left_origin"`. The organizer pack’s single-page coordinate convention is a `612 × 792` page with `0 <= x1 < x2 <= 612` and `0 <= y1 < y2 <= 792`. Untrusted embedded instruction text is not an accepted field.
 
 New fields are always stored as `unconfirmed`. Retrieve them with `GET /sessions/{session_id}/documents/{document_id}/extraction`. Field actions are:
+
+Model-triggered fields additionally require exact `evidence_text`, locally verified PDF-point coordinates, a supported classification, and an authoritative allowlisted field name. Missing or invalid traceability is rejected before persistence. Local paths, prompts, complete model responses, and document text are never returned or written to audit events.
 
 - `POST .../fields/{field_name}/confirm` with `{}`: retain the extracted value as confirmed.
 - `POST .../fields/{field_name}/correct` with `{"value": ...}`: preserve the original and use the renter correction.
@@ -197,6 +202,8 @@ New fields are always stored as `unconfirmed`. Retrieve them with `GET /sessions
 - `GET .../fields/{field_name}/history`: retrieve confirmation/correction history.
 
 Only `confirmed` and `corrected` values are assembled. Once a confirmed household size and a confirmed wage or benefit amount/frequency are present, the backend creates a new deterministic session evaluation version automatically. No unconfirmed, uncertain, or rejected value enters a calculation.
+
+The trigger reads `OPENAI_API_KEY` only from the server environment and selects `OPENAI_MODEL` when set. This local prototype has no user authentication; session/document matching enforces storage isolation, and a deployment must add authentication at its boundary.
 
 ## Frozen rules Q&A
 

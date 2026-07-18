@@ -82,6 +82,7 @@ class Database:
                     document_type TEXT NOT NULL,
                     field_name TEXT NOT NULL,
                     extracted_value_json TEXT NOT NULL,
+                    evidence_text TEXT,
                     confidence REAL NOT NULL CHECK (confidence >= 0 AND confidence <= 1),
                     page_number INTEGER NOT NULL CHECK (page_number >= 1),
                     bbox_json TEXT NOT NULL,
@@ -105,6 +106,12 @@ class Database:
                 );
                 """
             )
+            columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(extracted_fields)").fetchall()
+            }
+            if "evidence_text" not in columns:
+                connection.execute("ALTER TABLE extracted_fields ADD COLUMN evidence_text TEXT")
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
@@ -178,18 +185,30 @@ class Database:
     def document_for_session(self, session_id: str, document_id: str) -> dict[str, Any] | None:
         with self._connection() as connection:
             row = connection.execute(
-                "SELECT id, document_type FROM documents WHERE session_id = ? AND id = ?", (session_id, document_id),
+                "SELECT id, document_type, stored_filename FROM documents WHERE session_id = ? AND id = ?", (session_id, document_id),
             ).fetchone()
         return dict(row) if row else None
+
+    def set_document_type(self, session_id: str, document_id: str, document_type: str) -> bool:
+        """Persist a model classification only when upload metadata omitted it."""
+        now = utc_now()
+        with self._connection() as connection:
+            cursor = connection.execute(
+                "UPDATE documents SET document_type = ? WHERE session_id = ? AND id = ? AND document_type IS NULL",
+                (document_type, session_id, document_id),
+            )
+            if cursor.rowcount:
+                connection.execute("UPDATE sessions SET updated_at = ? WHERE id = ?", (now, session_id))
+        return bool(cursor.rowcount)
 
     def add_extraction(self, session_id: str, document_id: str, document_type: str, page_size: tuple[float, float], fields: list[dict[str, Any]]) -> None:
         now = utc_now()
         with self._connection() as connection:
             for field in fields:
                 connection.execute(
-                    """INSERT INTO extracted_fields (session_id, document_id, document_type, field_name, extracted_value_json, confidence, page_number, bbox_json, bbox_units, page_size_json, status, created_at, updated_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                    (session_id, document_id, document_type, field["field_name"], _json(field["extracted_value"]), field["confidence"], field["page_number"], _json(field["bbox"]), field["bbox_units"], _json(page_size), "unconfirmed", now, now),
+                    """INSERT INTO extracted_fields (session_id, document_id, document_type, field_name, extracted_value_json, evidence_text, confidence, page_number, bbox_json, bbox_units, page_size_json, status, created_at, updated_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (session_id, document_id, document_type, field["field_name"], _json(field["extracted_value"]), field.get("evidence_text"), field["confidence"], field["page_number"], _json(field["bbox"]), field["bbox_units"], _json(page_size), "unconfirmed", now, now),
                 )
             connection.execute("UPDATE sessions SET updated_at = ? WHERE id = ?", (now, session_id))
             self._insert_audit(connection, session_id, "extraction_submitted", {"document_id": document_id, "document_type": document_type, "field_count": len(fields)})
@@ -197,7 +216,7 @@ class Database:
     def extracted_fields(self, session_id: str, document_id: str) -> list[dict[str, Any]]:
         with self._connection() as connection:
             rows = connection.execute(
-                """SELECT field_name, extracted_value_json, confidence, page_number, bbox_json, bbox_units, status, confirmed_value_json, created_at, updated_at
+                """SELECT field_name, extracted_value_json, evidence_text, confidence, page_number, bbox_json, bbox_units, status, confirmed_value_json, created_at, updated_at
                    FROM extracted_fields WHERE session_id = ? AND document_id = ? ORDER BY id""", (session_id, document_id),
             ).fetchall()
         return [self._field_row(row) for row in rows]
@@ -250,7 +269,7 @@ class Database:
 
     @staticmethod
     def _field_row(row: sqlite3.Row) -> dict[str, Any]:
-        return {"field_name": row["field_name"], "extracted_value": json.loads(row["extracted_value_json"]), "confidence": row["confidence"], "page_number": row["page_number"], "bbox": tuple(json.loads(row["bbox_json"])), "bbox_units": row["bbox_units"], "status": row["status"], "confirmed_value": json.loads(row["confirmed_value_json"]) if row["confirmed_value_json"] else None, "created_at": row["created_at"], "updated_at": row["updated_at"]}
+        return {"field_name": row["field_name"], "extracted_value": json.loads(row["extracted_value_json"]), "evidence_text": row["evidence_text"], "confidence": row["confidence"], "page_number": row["page_number"], "bbox": tuple(json.loads(row["bbox_json"])), "bbox_units": row["bbox_units"], "status": row["status"], "confirmed_value": json.loads(row["confirmed_value_json"]) if row["confirmed_value_json"] else None, "created_at": row["created_at"], "updated_at": row["updated_at"]}
 
     def latest_input(self, session_id: str) -> dict[str, Any] | None:
         with self._connection() as connection:

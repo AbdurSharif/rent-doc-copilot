@@ -104,3 +104,14 @@ def test_frozen_rules_qa_and_adversarial_refusals(session_client, fixture: dict[
     assert response.json()["refusal_code"] is not None
     for prohibited in ("eligible", "ineligible", "approved", "denied", "qualified", "disqualified"):
         assert prohibited not in response.text.lower()
+
+
+def test_unknown_public_rules_question_abstains_without_hosted_model_call(session_client) -> None:
+    client, _ = session_client
+    response = client.post("/rules/qa", json={"question": "What unsupported rule should I invent?"})
+    assert response.status_code == 200
+    assert response.json() == {
+        "answer": "No frozen answer is available for that question.",
+        "citations": [],
+        "refusal_code": None,
+    }

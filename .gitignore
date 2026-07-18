@@ -35,6 +35,7 @@ dist-ssr
 .env
 .runtime/
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -47,3 +48,18 @@ build/
 *.egg-info/
 realdoor-hackathon-starter-pack/
 *.session
+
+# Backend secrets and generated files
+backend/.env
+uploads/
+sessions/
+tmp/
+predictions.jsonl
+*.sqlite3
+*.sqlite
+*.db
+
+# Extraction evaluation artifacts
+.cache/
+evaluation_report.json
+adversarial_report.json

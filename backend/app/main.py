@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
 
 from backend.app.config import (
     PackPaths,
@@ -41,10 +42,12 @@ from backend.app.services.database import Database
 from backend.app.services.diffs import detect_changes
 from backend.app.services.evaluation import evaluate_request
 from backend.app.services.extraction import assemble_evaluation
+from backend.app.services.extraction_adapter import ExtractionAdapterError, adapt_extracted_document
 from backend.app.services.qa import answer_question, load_qa
 from backend.app.services.rules import RuleCorpus, load_rule_corpus
 from backend.app.services.storage import create_session_directory, session_directory, store_pdf
 from backend.app.services.thresholds import ThresholdTable, load_thresholds
+from backend.extraction import extract_document
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,6 +214,42 @@ def create_app(
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Extraction fields already exist for this document") from error
             raise
         return [ExtractedField.model_validate(row) for row in state.database.extracted_fields(session_id, document_id)]
+
+    @app.post("/sessions/{session_id}/documents/{document_id}/extract", response_model=list[ExtractedField], status_code=status.HTTP_201_CREATED)
+    async def extract_uploaded_document(session_id: str, document_id: str, request: Request) -> list[ExtractedField]:
+        """Run hosted extraction on one session-scoped stored PDF and ingest the result."""
+        state = state_for(request)
+        session_or_404(state, session_id)
+        document = state.database.document_for_session(session_id, document_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+
+        documents_root = (session_directory(state.runtime, session_id) / "documents").resolve()
+        document_path = (documents_root / str(document["stored_filename"])).resolve()
+        if document_path.parent != documents_root or not document_path.is_file():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored document file not found")
+
+        try:
+            extracted = await run_in_threadpool(extract_document, str(document_path))
+        except FileNotFoundError as error:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored document file not found") from error
+        except Exception as error:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Document extraction failed") from error
+
+        try:
+            payload = adapt_extracted_document(extracted)
+        except ExtractionAdapterError as error:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
+
+        uploaded_type = document["document_type"]
+        if uploaded_type is not None and uploaded_type != payload.document_type:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Extracted document_type must match the uploaded document",
+            )
+        if uploaded_type is None:
+            state.database.set_document_type(session_id, document_id, payload.document_type)
+        return submit_extraction(session_id, document_id, payload, request)
 
     @app.get("/sessions/{session_id}/documents/{document_id}/extraction", response_model=list[ExtractedField])
     def get_extraction(session_id: str, document_id: str, request: Request) -> list[ExtractedField]:

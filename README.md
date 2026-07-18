@@ -77,6 +77,16 @@ It must contain `rules/rule_corpus.jsonl` and
 `data/mtsp_2026_boston_cambridge_quincy.csv`. The organizer pack remains
 external reference data and is never copied into this repository.
 
+Server-side document extraction uses OpenAI structured responses. Set
+`OPENAI_API_KEY` only in the ignored `.env` or process environment and select
+the model with `OPENAI_MODEL` (default `gpt-4.1-mini`). Rasterized PDFs also
+require a local Tesseract installation. PyMuPDF reading, Tesseract OCR,
+evidence matching, PDF-coordinate verification, ingestion validation,
+confirmation state, calculations, and readiness remain local. The hosted model
+receives the page text produced locally; it does not receive local file paths.
+Provider retention is an operator/account configuration and is not configured
+or asserted by this repository.
+
 Run the API locally:
 
 ```powershell
@@ -88,6 +98,15 @@ Run backend tests:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
+```
+
+Normal tests mock hosted model responses and make no paid calls. The optional
+live extraction evaluation requires an explicitly configured API key and writes
+only ignored cache/report files:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.extraction.evaluate --pack-root <organizer-pack-path>
+.\.venv\Scripts\python.exe -m backend.extraction.adversarial_evaluate --pack-root <organizer-pack-path>
 ```
 
 Run the organizer tests unchanged from the organizer-pack root:

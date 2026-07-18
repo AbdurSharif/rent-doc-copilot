@@ -21,14 +21,18 @@ def client() -> TestClient:
 
 @pytest.fixture()
 def session_client() -> tuple[TestClient, Path]:
-    with tempfile.TemporaryDirectory(dir=Path.cwd() / ".runtime", prefix="realdoor-test-") as runtime_dir:
+    runtime_root = Path.cwd() / ".runtime"
+    runtime_root.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=runtime_root, prefix="realdoor-test-") as runtime_dir:
         with TestClient(create_app(str(PACK_PATH), runtime_path=runtime_dir)) as test_client:
             yield test_client, Path(runtime_dir)
 
 
 @pytest.fixture()
 def tiny_upload_client() -> tuple[TestClient, Path]:
-    with tempfile.TemporaryDirectory(dir=Path.cwd() / ".runtime", prefix="realdoor-test-") as runtime_dir:
+    runtime_root = Path.cwd() / ".runtime"
+    runtime_root.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=runtime_root, prefix="realdoor-test-") as runtime_dir:
         with TestClient(create_app(str(PACK_PATH), runtime_path=runtime_dir, max_upload_bytes=5)) as test_client:
             yield test_client, Path(runtime_dir)
 
