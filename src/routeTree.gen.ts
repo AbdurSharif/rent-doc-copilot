@@ -9,38 +9,78 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WorkflowRouteImport } from './routes/workflow'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as WorkflowWelcomeRouteImport } from './routes/workflow.welcome'
+import { Route as WorkflowDocumentsRouteImport } from './routes/workflow.documents'
 
+const WorkflowRoute = WorkflowRouteImport.update({
+  id: '/workflow',
+  path: '/workflow',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkflowWelcomeRoute = WorkflowWelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => WorkflowRoute,
+} as any)
+const WorkflowDocumentsRoute = WorkflowDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
+  getParentRoute: () => WorkflowRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/workflow': typeof WorkflowRouteWithChildren
+  '/workflow/documents': typeof WorkflowDocumentsRoute
+  '/workflow/welcome': typeof WorkflowWelcomeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/workflow': typeof WorkflowRouteWithChildren
+  '/workflow/documents': typeof WorkflowDocumentsRoute
+  '/workflow/welcome': typeof WorkflowWelcomeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/workflow': typeof WorkflowRouteWithChildren
+  '/workflow/documents': typeof WorkflowDocumentsRoute
+  '/workflow/welcome': typeof WorkflowWelcomeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/workflow' | '/workflow/documents' | '/workflow/welcome'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/workflow' | '/workflow/documents' | '/workflow/welcome'
+  id:
+    | '__root__'
+    | '/'
+    | '/workflow'
+    | '/workflow/documents'
+    | '/workflow/welcome'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  WorkflowRoute: typeof WorkflowRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/workflow': {
+      id: '/workflow'
+      path: '/workflow'
+      fullPath: '/workflow'
+      preLoaderRoute: typeof WorkflowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -48,11 +88,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/workflow/welcome': {
+      id: '/workflow/welcome'
+      path: '/welcome'
+      fullPath: '/workflow/welcome'
+      preLoaderRoute: typeof WorkflowWelcomeRouteImport
+      parentRoute: typeof WorkflowRoute
+    }
+    '/workflow/documents': {
+      id: '/workflow/documents'
+      path: '/documents'
+      fullPath: '/workflow/documents'
+      preLoaderRoute: typeof WorkflowDocumentsRouteImport
+      parentRoute: typeof WorkflowRoute
+    }
   }
 }
 
+interface WorkflowRouteChildren {
+  WorkflowDocumentsRoute: typeof WorkflowDocumentsRoute
+  WorkflowWelcomeRoute: typeof WorkflowWelcomeRoute
+}
+
+const WorkflowRouteChildren: WorkflowRouteChildren = {
+  WorkflowDocumentsRoute: WorkflowDocumentsRoute,
+  WorkflowWelcomeRoute: WorkflowWelcomeRoute,
+}
+
+const WorkflowRouteWithChildren = WorkflowRoute._addFileChildren(
+  WorkflowRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  WorkflowRoute: WorkflowRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
