@@ -34,6 +34,7 @@ DECISION_TERMS = {
     "am i eligible",
     "is this applicant eligible",
     "is this person eligible",
+    "eligible or ineligible",
     "approved or denied",
     "approve this applicant",
     "deny this applicant",
