@@ -44,3 +44,7 @@ uploads/
 sessions/
 tmp/
 predictions.jsonl
+
+# Extraction evaluation artifacts
+.cache/
+evaluation_report.json
