@@ -1,0 +1,5 @@
+openai>=1.68.0
+pydantic>=2.10.0
+PyMuPDF>=1.25.0
+Pillow>=11.0.0
+pytesseract>=0.3.13
