@@ -74,6 +74,30 @@ def test_confirmation_correction_history_and_automatic_recalculation(session_cli
     assert client.get(f"/sessions/{session_id}/evaluation").json()["profile_version"] == 2
 
 
+def test_confirming_new_document_and_income_source_recalculates_without_server_error(session_client) -> None:
+    client, _ = session_client
+    session_id = create_session(client)
+    application_id = upload(client, session_id, "application_summary")
+    pay_stub_id = upload(client, session_id, "pay_stub")
+    benefit_id = upload(client, session_id, "benefit_letter")
+    client.post(f"/sessions/{session_id}/documents/{application_id}/extraction", json=extraction("application_summary", [field("household_size", 1)]))
+    client.post(f"/sessions/{session_id}/documents/{pay_stub_id}/extraction", json=extraction("pay_stub", [field("gross_pay", "2166.00"), field("pay_frequency", "biweekly")]))
+    client.post(f"/sessions/{session_id}/documents/{benefit_id}/extraction", json=extraction("benefit_letter", [field("monthly_benefit", "850.00"), field("benefit_frequency", "monthly")]))
+    client.post(f"/sessions/{session_id}/documents/{application_id}/fields/household_size/confirm", json={})
+    client.post(f"/sessions/{session_id}/documents/{pay_stub_id}/fields/gross_pay/confirm", json={})
+    initial = client.post(f"/sessions/{session_id}/documents/{pay_stub_id}/fields/pay_frequency/confirm", json={})
+    assert initial.status_code == 200
+
+    added_document = client.post(f"/sessions/{session_id}/documents/{benefit_id}/fields/monthly_benefit/confirm", json={})
+    assert added_document.status_code == 200
+    assert "documents[2]" in added_document.json()["evaluation"]["changed_fields"]
+
+    added_source = client.post(f"/sessions/{session_id}/documents/{benefit_id}/fields/benefit_frequency/confirm", json={})
+    assert added_source.status_code == 200
+    assert "income_sources[1]" in added_source.json()["evaluation"]["changed_fields"]
+    assert len(added_source.json()["evaluation"]["input"]["income_sources"]) == 2
+
+
 def test_withdrawing_confirmed_field_invalidates_stale_evaluation(session_client) -> None:
     client, _ = session_client
     session_id = create_session(client)

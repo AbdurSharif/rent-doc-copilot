@@ -56,5 +56,5 @@ def _compare_stable_list(
     new_indexes = {item[id_key]: index for index, item in enumerate(current)}
     ordered_ids = [item[id_key] for item in current] + [item[id_key] for item in previous if item[id_key] not in new_by_id]
     for identifier in ordered_ids:
-        index = new_indexes.get(identifier, old_indexes[identifier])
+        index = new_indexes[identifier] if identifier in new_indexes else old_indexes[identifier]
         _compare(old_by_id.get(identifier), new_by_id.get(identifier), f"{path}[{index}]", changes)
