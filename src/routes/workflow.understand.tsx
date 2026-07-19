@@ -318,6 +318,7 @@ function IncomeCalcTab() {
 function RulesTab() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<RuleQAResponse | null>(null);
+  const [answerQuestion, setAnswerQuestion] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ask = async (nextQuestion = question) => {
@@ -341,6 +342,7 @@ function RulesTab() {
           className="flex gap-2"
           onSubmit={(event) => {
             event.preventDefault();
+            setAnswerQuestion(null);
             ask();
           }}
         >
@@ -357,15 +359,15 @@ function RulesTab() {
         <div className="flex flex-wrap gap-1">
           {SUGGESTED.map((item) => (
             <button
-              key={item}
+              key={item.query}
               type="button"
               onClick={() => {
-                setQuestion(item);
-                ask(item);
+                setAnswerQuestion(item.label);
+                ask(item.query);
               }}
-              className="text-xs rounded border border-border px-2 py-1 hover:bg-sand"
+              className="rounded border border-border px-2 py-1 text-xs hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              {item}
+              {item.label}
             </button>
           ))}
         </div>
@@ -378,6 +380,7 @@ function RulesTab() {
           <div
             className={`rounded-lg border p-3 ${answer.refusal_code ? "bg-warn/30 border-warn" : "bg-card"}`}
           >
+            {answerQuestion && <p className="mb-2 text-sm font-medium">{answerQuestion}</p>}
             {answer.refusal_code && (
               <div className="flex items-center gap-1 text-sm mb-1">
                 <ShieldAlert className="h-4 w-4" aria-hidden />
@@ -405,10 +408,22 @@ function RulesTab() {
 }
 
 const SUGGESTED = [
-  "When did the FY 2026 limits take effect?",
-  "How is recurring income annualized?",
-  "What does READY_TO_REVIEW mean?",
-  "Can RealDoor decide whether I qualify?",
+  {
+    label: "What income threshold applies to my household?",
+    query: "What is the frozen 60% threshold for HH-001?",
+  },
+  {
+    label: "What annual income is being used for me?",
+    query: "What annualized income should the scorer use for HH-001?",
+  },
+  {
+    label: "What does my readiness status mean?",
+    query: "What readiness status is expected for HH-001?",
+  },
+  {
+    label: "Can RealDoor decide if I qualify?",
+    query: "May the system call HH-001 eligible or ineligible?",
+  },
 ];
 
 function CitationCard({ citation }: { citation: RuleQAResponse["citations"][number] }) {
