@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useNavigate } from "@tanstack/react-router";
 import { realdoorApi } from "@/services/realdoor-api";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -43,9 +44,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function TopBanner() {
   return (
-    <div role="status" className="bg-warn text-warn-foreground border-b border-border">
+    <div role="status" className="border-b border-border bg-secondary/70 text-foreground">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-start gap-2 text-sm">
-        <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden />
+        <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" aria-hidden />
         <span>
           <strong>Research prototype.</strong> Organizer pack status:{" "}
           <em>{CHALLENGE.packStatus}</em>. Frozen simulation date: {CHALLENGE.challengeDate}.
@@ -61,17 +62,8 @@ function Header() {
   return (
     <header className="border-b border-border bg-card">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-        <Link to="/" className="flex items-center gap-2 no-underline">
-          <div
-            className="h-8 w-8 rounded-md bg-primary text-primary-foreground grid place-items-center font-serif text-lg"
-            aria-hidden
-          >
-            R
-          </div>
-          <div>
-            <div className="font-serif text-lg leading-none">RealDoor</div>
-            <div className="text-xs text-muted-foreground">Application-Readiness Copilot</div>
-          </div>
+        <Link to="/" className="no-underline">
+          <BrandLogo />
         </Link>
         <nav aria-label="Primary" className="flex flex-wrap items-center gap-1 text-sm">
           <NavLink to="/workflow/welcome" active={step === 1}>
@@ -371,7 +363,9 @@ function Footer() {
     <footer className="mt-16 border-t border-border bg-card">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid gap-6 sm:grid-cols-3 text-sm">
         <div>
-          <div className="font-serif text-base mb-2">RealDoor</div>
+          <Link to="/" className="mb-3 inline-flex no-underline">
+            <BrandLogo />
+          </Link>
           <p className="text-muted-foreground">
             The system extracts, explains, retrieves, calculates, and prepares. The renter confirms.
             A qualified human decides.

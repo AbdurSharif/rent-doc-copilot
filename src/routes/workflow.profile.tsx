@@ -60,8 +60,11 @@ function ProfilePage() {
   const documents = useSession((state) => state.documents);
   const error = useSession((state) => state.operationError);
   const refresh = useSession((state) => state.refresh);
+  const confirmField = useSession((state) => state.confirmField);
+  const activeFieldId = useSession((state) => state.activeFieldId);
   const [selectedId, setSelectedId] = useState<string | null>(order[0] ?? null);
   const [mobileTab, setMobileTab] = useState("fields");
+  const [confirmingScope, setConfirmingScope] = useState<"all" | string | null>(null);
   const [activeDocumentId, setActiveDocumentId] = useState<string | null>(
     selectedId ? fields[selectedId]?.document_id : null,
   );
@@ -105,6 +108,23 @@ function ProfilePage() {
     groups.find((group) => group.document.document_id === activeDocumentId) ?? groups[0];
   const reviewedCount = order.filter((id) => fields[id] && fieldIsResolved(fields[id])).length;
   const reviewComplete = reviewIsComplete(fields, order);
+  const unconfirmedIds = order.filter((id) => fields[id]?.status === "unconfirmed");
+  const batchConfirming = confirmingScope !== null;
+  const confirmFields = async (ids: string[], scope: "all" | string) => {
+    if (batchConfirming || activeFieldId) return;
+    const pendingIds = ids.filter((id) => fields[id]?.status === "unconfirmed");
+    if (!pendingIds.length) return;
+    setConfirmingScope(scope);
+    try {
+      for (const id of pendingIds) {
+        await confirmField(id);
+      }
+    } catch {
+      /* The existing store error is rendered below. */
+    } finally {
+      setConfirmingScope(null);
+    }
+  };
   const selectField = (id: string) => {
     const field = fields[id];
     if (!field) return;
@@ -154,13 +174,29 @@ function ProfilePage() {
           extracted value.
         </p>
       )}
-      <div className="paper-card p-4" aria-live="polite">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="paper-card p-4" aria-live="polite" aria-busy={batchConfirming}>
+        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <strong className="text-sm">Overall review progress</strong>
-          <span className="text-sm">
-            {reviewedCount} of {order.length} required fields reviewed across {groups.length}{" "}
-            {groups.length === 1 ? "document" : "documents"}.
-          </span>
+          <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
+            <span className="text-sm">
+              {reviewedCount} of {order.length} required fields reviewed across {groups.length}{" "}
+              {groups.length === 1 ? "document" : "documents"}.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              aria-label="Confirm all remaining fields"
+              disabled={!unconfirmedIds.length || batchConfirming || Boolean(activeFieldId)}
+              onClick={() => void confirmFields(unconfirmedIds, "all")}
+            >
+              {confirmingScope === "all" && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              )}
+              Confirm all remaining fields
+            </Button>
+          </div>
         </div>
         <div
           className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
@@ -216,11 +252,36 @@ function ProfilePage() {
           className="md:hidden"
         />
         <div>
-          <div className="mb-3">
-            <h2 className="font-serif text-xl">{activeGroup.label}</h2>
-            <p className="text-xs text-muted-foreground">
-              {activeGroup.reviewed} of {activeGroup.total} fields reviewed
-            </p>
+          <div className="mb-3 flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-serif text-xl">{activeGroup.label}</h2>
+              <p className="text-xs text-muted-foreground">
+                {activeGroup.reviewed} of {activeGroup.total} fields reviewed
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              aria-label={`Confirm all fields in ${activeGroup.label}`}
+              disabled={
+                !activeGroup.fields.some((field) => field.status === "unconfirmed") ||
+                batchConfirming ||
+                Boolean(activeFieldId)
+              }
+              onClick={() =>
+                void confirmFields(
+                  activeGroup.fields.map((field) => field.id),
+                  activeGroup.document.document_id,
+                )
+              }
+            >
+              {confirmingScope === activeGroup.document.document_id && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              )}
+              Confirm all fields
+            </Button>
           </div>
           <div className="md:hidden mb-2">
             <Tabs value={mobileTab} onValueChange={setMobileTab}>
@@ -236,6 +297,7 @@ function ProfilePage() {
               order={activeGroup.fields.map((field) => field.id)}
               selectedId={selectedId}
               onSelect={selectField}
+              actionsDisabled={batchConfirming}
             />
           </div>
         </div>
@@ -630,11 +692,13 @@ function FieldList({
   order,
   selectedId,
   onSelect,
+  actionsDisabled,
 }: {
   fields: Record<string, ExtractedFieldRecord>;
   order: string[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  actionsDisabled: boolean;
 }) {
   return (
     <div aria-live="polite" className="space-y-2 max-h-[70vh] overflow-auto pr-1">
@@ -644,6 +708,7 @@ function FieldList({
           field={fields[id]}
           selected={id === selectedId}
           onSelect={() => onSelect(id)}
+          actionsDisabled={actionsDisabled}
         />
       ))}
     </div>
@@ -654,10 +719,12 @@ function FieldCard({
   field,
   selected,
   onSelect,
+  actionsDisabled,
 }: {
   field: ExtractedFieldRecord;
   selected: boolean;
   onSelect: () => void;
+  actionsDisabled: boolean;
 }) {
   const confirm = useSession((state) => state.confirmField);
   const uncertain = useSession((state) => state.markUncertain);
@@ -716,7 +783,7 @@ function FieldCard({
         <Button
           size="sm"
           variant="outline"
-          disabled={busy || accepted}
+          disabled={busy || accepted || actionsDisabled}
           onClick={() => confirm(field.id).catch(() => undefined)}
         >
           {busy ? (
@@ -726,14 +793,19 @@ function FieldCard({
           )}
           {accepted ? "Accepted" : "Accept"}
         </Button>
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditOpen(true)}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy || actionsDisabled}
+          onClick={() => setEditOpen(true)}
+        >
           <Edit3 className="h-3 w-3 mr-1" aria-hidden />
           Correct
         </Button>
         <Button
           size="sm"
           variant="ghost"
-          disabled={busy}
+          disabled={busy || actionsDisabled}
           onClick={() => uncertain(field.id).catch(() => undefined)}
         >
           <HelpCircle className="h-3 w-3 mr-1" aria-hidden />
@@ -742,7 +814,7 @@ function FieldCard({
         <Button
           size="sm"
           variant="ghost"
-          disabled={busy}
+          disabled={busy || actionsDisabled}
           onClick={() => reject(field.id).catch(() => undefined)}
         >
           <X className="h-3 w-3 mr-1" aria-hidden />
