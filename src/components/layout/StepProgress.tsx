@@ -24,8 +24,8 @@ export function StepProgress() {
   };
 
   return (
-    <nav aria-label="Workflow progress" className="paper-card px-4 py-3">
-      <ol className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
+    <nav aria-label="Workflow progress" className="paper-card overflow-x-auto px-4 py-3">
+      <ol className="flex w-max min-w-full items-center justify-center gap-1 sm:gap-2">
         {STEPS.map((s, i) => {
           const status: "done" | "current" | "upcoming" =
             s.n < step ? "done" : s.n === step ? "current" : "upcoming";

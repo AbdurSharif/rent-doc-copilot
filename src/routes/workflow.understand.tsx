@@ -68,7 +68,7 @@ function UnderstandPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-serif">Understand income &amp; rules</h1>
+          <h1 className="text-3xl font-serif">Understand Income &amp; Rules</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Deterministic backend evaluation and a rules assistant restricted to the frozen corpus.
           </p>

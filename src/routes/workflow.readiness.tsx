@@ -47,7 +47,7 @@ function ReadinessPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-serif">Prepare document readiness</h1>
+          <h1 className="text-3xl font-serif">Prepare Document Readiness</h1>
           <p className="text-sm text-muted-foreground mt-1">
             The backend checklist and readiness result are shown separately. They are never combined
             into an applicant score.

@@ -132,7 +132,7 @@ function ProfilePage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-serif">Review &amp; confirm profile</h1>
+          <h1 className="text-3xl font-serif">Review &amp; Confirm Profile</h1>
           <p className="text-muted-foreground text-sm mt-1">
             Select a field to inspect its evidence. Confirm, correct, mark uncertain, or reject it.
           </p>

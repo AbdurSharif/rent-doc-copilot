@@ -106,7 +106,7 @@ function PacketPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-serif">Preview &amp; download packet</h1>
+          <h1 className="text-3xl font-serif">Preview &amp; Download Packet</h1>
           <p className="text-sm text-muted-foreground mt-1">
             The preview uses persisted backend evaluation results. Nothing is sent automatically.
           </p>
