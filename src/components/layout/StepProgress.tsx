@@ -1,14 +1,14 @@
-import { Check, Circle, Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { useSession } from "@/store/session";
 import { Link } from "@tanstack/react-router";
 
 const STEPS = [
-  { n: 1, label: "Welcome & Consent", to: "/workflow/welcome" },
-  { n: 2, label: "Upload or Load Documents", to: "/workflow/documents" },
-  { n: 3, label: "Review & Confirm Profile", to: "/workflow/profile" },
-  { n: 4, label: "Understand Income & Rules", to: "/workflow/understand" },
-  { n: 5, label: "Prepare Document Readiness", to: "/workflow/readiness" },
-  { n: 6, label: "Preview & Download Packet", to: "/workflow/packet" },
+  { n: 1, label: "Welcome", to: "/workflow/welcome" },
+  { n: 2, label: "Upload", to: "/workflow/documents" },
+  { n: 3, label: "Review", to: "/workflow/profile" },
+  { n: 4, label: "Understand", to: "/workflow/understand" },
+  { n: 5, label: "Readiness", to: "/workflow/readiness" },
+  { n: 6, label: "Packet", to: "/workflow/packet" },
 ];
 
 export function StepProgress() {
@@ -24,32 +24,72 @@ export function StepProgress() {
   };
 
   return (
-    <nav aria-label="Workflow steps" className="paper-card p-4">
-      <ol className="grid gap-2 sm:grid-cols-6">
-        {STEPS.map((s) => {
-          const status = s.n < step ? "done" : s.n === step ? "current" : "upcoming";
+    <nav aria-label="Workflow progress" className="paper-card px-4 py-3">
+      <ol className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
+        {STEPS.map((s, i) => {
+          const status: "done" | "current" | "upcoming" =
+            s.n < step ? "done" : s.n === step ? "current" : "upcoming";
           const allowed = canAccess(s.n);
-          const Icon = status === "done" ? Check : status === "current" ? Circle : allowed ? Circle : Lock;
+
+          const dotStyle =
+            status === "current"
+              ? { background: "var(--forest)", color: "#fff", borderColor: "var(--forest)" }
+              : status === "done"
+              ? { background: "var(--mint)", color: "var(--forest)", borderColor: "var(--sage)" }
+              : { background: "var(--card)", color: "var(--muted-foreground)", borderColor: "var(--border)" };
+
+          const labelCls =
+            status === "current"
+              ? "text-foreground font-medium"
+              : status === "done"
+              ? "text-foreground"
+              : "text-muted-foreground";
+
           const inner = (
-            <div className={`flex items-start gap-2 rounded-md p-2 border ${status === "current" ? "border-accent bg-sand" : "border-border"} ${!allowed ? "opacity-60" : ""}`}>
-              <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${status === "done" ? "text-accent" : ""}`} aria-hidden />
-              <div className="text-xs">
-                <div className="font-medium">Step {s.n}</div>
-                <div className="text-muted-foreground">{s.label}</div>
-                <div className="sr-only">{status}</div>
-              </div>
+            <div className="flex items-center gap-2 py-1 px-1.5 rounded-md">
+              <span
+                aria-hidden
+                className="h-6 w-6 shrink-0 grid place-items-center rounded-full border text-[11px] font-medium transition-colors"
+                style={dotStyle}
+              >
+                {status === "done" ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : !allowed && status !== "current" ? (
+                  <Lock className="h-3 w-3" />
+                ) : (
+                  s.n
+                )}
+              </span>
+              <span className={`text-[13px] whitespace-nowrap ${labelCls}`}>{s.label}</span>
             </div>
           );
+
           return (
-            <li key={s.n}>
-              {allowed ? <Link to={s.to} className="no-underline">{inner}</Link> : <div aria-disabled>{inner}</div>}
+            <li key={s.n} className="flex items-center gap-1 sm:gap-2">
+              {allowed ? (
+                <Link
+                  to={s.to}
+                  aria-current={status === "current" ? "step" : undefined}
+                  className="no-underline rounded-md hover:bg-muted"
+                >
+                  {inner}
+                </Link>
+              ) : (
+                <div aria-disabled className="opacity-60 cursor-not-allowed">{inner}</div>
+              )}
+              {i < STEPS.length - 1 && (
+                <span
+                  aria-hidden
+                  className="h-px w-4 sm:w-6 shrink-0"
+                  style={{
+                    background: s.n < step ? "var(--sage)" : "var(--border)",
+                  }}
+                />
+              )}
             </li>
           );
         })}
       </ol>
-      {!consentDone && (
-        <p className="mt-3 text-xs text-muted-foreground">Complete consent in Step 1 to unlock the rest of the workflow.</p>
-      )}
     </nav>
   );
 }

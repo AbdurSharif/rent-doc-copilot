@@ -21,29 +21,31 @@ export const Route = createFileRoute("/")({
 function Landing() {
   return (
     <AppShell>
-      <section className="grid gap-8 md:grid-cols-[1.4fr_1fr] items-start">
-        <div className="space-y-6">
-          <p className="uppercase tracking-widest text-xs text-muted-foreground">Hack-Nation RealDoor Challenge · Frozen 2026-07-18</p>
-          <h1 className="text-4xl md:text-5xl font-serif leading-tight">Prepare your housing documents—with you in control.</h1>
-          <p className="text-lg text-muted-foreground max-w-prose">
-            RealDoor organizes synthetic documents, explains frozen program rules, performs transparent
-            calculations, and prepares information for human review. It does not make a housing decision.
+      <section className="grid gap-10 md:grid-cols-[1.5fr_1fr] items-start">
+        <div className="space-y-5">
+          <p className="text-[12px] text-muted-foreground">Hack-Nation RealDoor Challenge · frozen 2026-07-18</p>
+          <h1 className="text-[30px] md:text-[34px] leading-[1.15] tracking-tight font-semibold text-foreground">
+            Prepare your housing documents, with you in control.
+          </h1>
+          <p className="text-[15px] text-muted-foreground max-w-prose leading-relaxed">
+            RealDoor organizes documents, explains frozen program rules, performs transparent
+            calculations, and prepares information for human review. It does not decide eligibility
+            or approval.
           </p>
           <ProductPrinciple />
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="lg">
-              <Link to="/workflow/welcome">Start the workflow<ArrowRight className="ml-2 h-4 w-4" aria-hidden /></Link>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button asChild size="default">
+              <Link to="/workflow/welcome">Start application<ArrowRight className="ml-1.5 h-4 w-4" aria-hidden /></Link>
             </Button>
-            <Button asChild variant="outline" size="lg">
-              <Link to="/workflow/documents">Load an organizer scenario<PlayCircle className="ml-2 h-4 w-4" aria-hidden /></Link>
+            <Button asChild variant="outline" size="default">
+              <Link to="/workflow/documents"><PlayCircle className="mr-1.5 h-4 w-4" aria-hidden />Load an organizer scenario</Link>
             </Button>
-            <Button asChild variant="ghost" size="lg">
-              <Link to="/sources"><BookOpen className="mr-2 h-4 w-4" aria-hidden />Sources &amp; licenses</Link>
+            <Button asChild variant="ghost" size="default">
+              <Link to="/sources"><BookOpen className="mr-1.5 h-4 w-4" aria-hidden />Sources</Link>
             </Button>
           </div>
         </div>
         <aside className="space-y-3">
-          <FixtureModeNotice />
           <Notice tone="safety" title="What RealDoor will not do">
             <ul className="list-disc pl-5 space-y-1">
               <li>Determine eligibility, approval, or denial</li>
@@ -53,18 +55,19 @@ function Landing() {
               <li>Send anything automatically</li>
             </ul>
           </Notice>
+          <FixtureModeNotice />
         </aside>
       </section>
 
-      <section className="mt-14 grid gap-4 sm:grid-cols-3">
+      <section className="mt-12 grid gap-3 sm:grid-cols-3">
         {[
-          { h: "Confirmed extraction", p: "Every extracted field cites a page and source-box. You confirm or correct before it's ever reused." },
-          { h: "Deterministic math", p: "Income annualization uses explicit frequency multipliers—never an LLM. Formulas and subtotals are shown." },
-          { h: "Frozen rule corpus", p: "Rule answers are drawn only from an 11-record corpus, each labeled official or hackathon simulation." },
+          { h: "Confirmed extraction", p: "Every extracted field cites a page and source-box. You confirm or correct before it's reused." },
+          { h: "Deterministic math", p: "Income annualization uses explicit frequency multipliers — never an LLM. Formulas and subtotals are shown." },
+          { h: "Frozen rule corpus", p: "Rule answers draw only from an 11-record corpus, each labeled official or hackathon simulation." },
         ].map((c) => (
-          <div key={c.h} className="paper-card p-5">
-            <h3 className="text-base font-serif mb-1">{c.h}</h3>
-            <p className="text-sm text-muted-foreground">{c.p}</p>
+          <div key={c.h} className="paper-card p-4">
+            <h3 className="text-[15px] font-semibold mb-1 text-foreground">{c.h}</h3>
+            <p className="text-[13px] text-muted-foreground leading-relaxed">{c.p}</p>
           </div>
         ))}
       </section>
