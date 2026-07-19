@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/safety/Notice";
 import { ReadinessBadge } from "./workflow.readiness";
 import { Download, FileJson } from "lucide-react";
-import jsPDF from "jspdf";
+import { generateReadinessPacket } from "@/lib/readiness-packet";
 
 export const Route = createFileRoute("/workflow/packet")({
   head: () => ({
@@ -88,45 +88,16 @@ function PacketPage() {
     setDownloaded("JSON evidence bundle downloaded.");
   };
   const downloadPdf = () => {
-    const pdf = new jsPDF({ unit: "pt", format: "letter" });
-    let y = 60;
-    const line = (text: string, size = 11, bold = false) => {
-      pdf.setFont("helvetica", bold ? "bold" : "normal");
-      pdf.setFontSize(size);
-      for (const part of pdf.splitTextToSize(text, 480)) {
-        if (y > 740) {
-          pdf.addPage();
-          y = 60;
-        }
-        pdf.text(part, 60, y);
-        y += size + 4;
-      }
-    };
-    line("RealDoor Readiness Packet", 20, true);
-    line(`Session ${sessionId}`, 9);
-    y += 8;
-    line("Renter-confirmed fields", 14, true);
-    confirmedFields.forEach((field) =>
-      line(`• ${field.field}: ${String(field.value)} (${field.document_id}, p.${field.page})`, 10),
-    );
-    y += 6;
-    line("Backend evaluation", 14, true);
-    line(`Annualized household income: ${money(result.evaluation.annualized_income)}`);
-    line(
-      `Frozen threshold: ${result.evaluation.threshold == null ? "Unavailable" : money(result.evaluation.threshold)}`,
-    );
-    line(`Comparison: ${result.evaluation.comparison.replace(/_/g, " ")}`);
-    line(`Readiness: ${result.evaluation.readiness_status}`, 12, true);
-    result.evaluation.review_reasons.forEach((reason) => line(`• ${reason}`, 10));
-    y += 6;
-    if (notes) {
-      line("Renter notes", 14, true);
-      line(notes, 10);
-      y += 6;
-    }
-    line("Disclaimer", 12, true);
-    line(packet.disclaimer, 9);
-    line(result.evaluation.decision_boundary, 9);
+    const includedDocuments = documents.filter((document) => !packetExcluded[document.document_id]);
+    const includedIds = new Set(includedDocuments.map((document) => document.document_id));
+    const pdf = generateReadinessPacket({
+      sessionId,
+      generatedAt: packet.generated_at,
+      documents: includedDocuments,
+      fields: Object.values(fields).filter((field) => includedIds.has(field.document_id)),
+      evaluation: result,
+      renterNotes: notes,
+    });
     pdf.save(`realdoor-${sessionId}.pdf`);
     setDownloaded("PDF readiness packet downloaded.");
   };

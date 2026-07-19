@@ -9,33 +9,23 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WorkflowRouteImport } from './routes/workflow'
-import { Route as SourcesRouteImport } from './routes/sources'
-import { Route as DiscoverRouteImport } from './routes/discover'
-import { Route as DeletedRouteImport } from './routes/deleted'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as WorkflowWelcomeRouteImport } from './routes/workflow.welcome'
-import { Route as WorkflowUnderstandRouteImport } from './routes/workflow.understand'
-import { Route as WorkflowReadinessRouteImport } from './routes/workflow.readiness'
-import { Route as WorkflowProfileRouteImport } from './routes/workflow.profile'
-import { Route as WorkflowPacketRouteImport } from './routes/workflow.packet'
-import { Route as WorkflowDocumentsRouteImport } from './routes/workflow.documents'
-import { Route as DevEvaluationRouteImport } from './routes/dev.evaluation'
+import { Route as DeletedRouteImport } from './routes/deleted'
+import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as SourcesRouteImport } from './routes/sources'
+import { Route as WorkflowRouteImport } from './routes/workflow'
 import { Route as DevAdversarialRouteImport } from './routes/dev.adversarial'
+import { Route as DevEvaluationRouteImport } from './routes/dev.evaluation'
+import { Route as WorkflowDocumentsRouteImport } from './routes/workflow.documents'
+import { Route as WorkflowPacketRouteImport } from './routes/workflow.packet'
+import { Route as WorkflowProfileRouteImport } from './routes/workflow.profile'
+import { Route as WorkflowReadinessRouteImport } from './routes/workflow.readiness'
+import { Route as WorkflowUnderstandRouteImport } from './routes/workflow.understand'
+import { Route as WorkflowWelcomeRouteImport } from './routes/workflow.welcome'
 
-const WorkflowRoute = WorkflowRouteImport.update({
-  id: '/workflow',
-  path: '/workflow',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SourcesRoute = SourcesRouteImport.update({
-  id: '/sources',
-  path: '/sources',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DiscoverRoute = DiscoverRouteImport.update({
-  id: '/discover',
-  path: '/discover',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeletedRoute = DeletedRouteImport.update({
@@ -43,29 +33,34 @@ const DeletedRoute = DeletedRouteImport.update({
   path: '/deleted',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const DiscoverRoute = DiscoverRouteImport.update({
+  id: '/discover',
+  path: '/discover',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WorkflowWelcomeRoute = WorkflowWelcomeRouteImport.update({
-  id: '/welcome',
-  path: '/welcome',
-  getParentRoute: () => WorkflowRoute,
+const SourcesRoute = SourcesRouteImport.update({
+  id: '/sources',
+  path: '/sources',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const WorkflowUnderstandRoute = WorkflowUnderstandRouteImport.update({
-  id: '/understand',
-  path: '/understand',
-  getParentRoute: () => WorkflowRoute,
+const WorkflowRoute = WorkflowRouteImport.update({
+  id: '/workflow',
+  path: '/workflow',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const WorkflowReadinessRoute = WorkflowReadinessRouteImport.update({
-  id: '/readiness',
-  path: '/readiness',
-  getParentRoute: () => WorkflowRoute,
+const DevAdversarialRoute = DevAdversarialRouteImport.update({
+  id: '/dev/adversarial',
+  path: '/dev/adversarial',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const WorkflowProfileRoute = WorkflowProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
+const DevEvaluationRoute = DevEvaluationRouteImport.update({
+  id: '/dev/evaluation',
+  path: '/dev/evaluation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkflowDocumentsRoute = WorkflowDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
   getParentRoute: () => WorkflowRoute,
 } as any)
 const WorkflowPacketRoute = WorkflowPacketRouteImport.update({
@@ -73,20 +68,25 @@ const WorkflowPacketRoute = WorkflowPacketRouteImport.update({
   path: '/packet',
   getParentRoute: () => WorkflowRoute,
 } as any)
-const WorkflowDocumentsRoute = WorkflowDocumentsRouteImport.update({
-  id: '/documents',
-  path: '/documents',
+const WorkflowProfileRoute = WorkflowProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => WorkflowRoute,
 } as any)
-const DevEvaluationRoute = DevEvaluationRouteImport.update({
-  id: '/dev/evaluation',
-  path: '/dev/evaluation',
-  getParentRoute: () => rootRouteImport,
+const WorkflowReadinessRoute = WorkflowReadinessRouteImport.update({
+  id: '/readiness',
+  path: '/readiness',
+  getParentRoute: () => WorkflowRoute,
 } as any)
-const DevAdversarialRoute = DevAdversarialRouteImport.update({
-  id: '/dev/adversarial',
-  path: '/dev/adversarial',
-  getParentRoute: () => rootRouteImport,
+const WorkflowUnderstandRoute = WorkflowUnderstandRouteImport.update({
+  id: '/understand',
+  path: '/understand',
+  getParentRoute: () => WorkflowRoute,
+} as any)
+const WorkflowWelcomeRoute = WorkflowWelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => WorkflowRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -195,25 +195,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/workflow': {
-      id: '/workflow'
-      path: '/workflow'
-      fullPath: '/workflow'
-      preLoaderRoute: typeof WorkflowRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sources': {
-      id: '/sources'
-      path: '/sources'
-      fullPath: '/sources'
-      preLoaderRoute: typeof SourcesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/discover': {
-      id: '/discover'
-      path: '/discover'
-      fullPath: '/discover'
-      preLoaderRoute: typeof DiscoverRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/deleted': {
@@ -223,39 +209,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeletedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/discover': {
+      id: '/discover'
+      path: '/discover'
+      fullPath: '/discover'
+      preLoaderRoute: typeof DiscoverRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/workflow/welcome': {
-      id: '/workflow/welcome'
-      path: '/welcome'
-      fullPath: '/workflow/welcome'
-      preLoaderRoute: typeof WorkflowWelcomeRouteImport
-      parentRoute: typeof WorkflowRoute
+    '/sources': {
+      id: '/sources'
+      path: '/sources'
+      fullPath: '/sources'
+      preLoaderRoute: typeof SourcesRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/workflow/understand': {
-      id: '/workflow/understand'
-      path: '/understand'
-      fullPath: '/workflow/understand'
-      preLoaderRoute: typeof WorkflowUnderstandRouteImport
-      parentRoute: typeof WorkflowRoute
+    '/workflow': {
+      id: '/workflow'
+      path: '/workflow'
+      fullPath: '/workflow'
+      preLoaderRoute: typeof WorkflowRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/workflow/readiness': {
-      id: '/workflow/readiness'
-      path: '/readiness'
-      fullPath: '/workflow/readiness'
-      preLoaderRoute: typeof WorkflowReadinessRouteImport
-      parentRoute: typeof WorkflowRoute
+    '/dev/adversarial': {
+      id: '/dev/adversarial'
+      path: '/dev/adversarial'
+      fullPath: '/dev/adversarial'
+      preLoaderRoute: typeof DevAdversarialRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/workflow/profile': {
-      id: '/workflow/profile'
-      path: '/profile'
-      fullPath: '/workflow/profile'
-      preLoaderRoute: typeof WorkflowProfileRouteImport
+    '/dev/evaluation': {
+      id: '/dev/evaluation'
+      path: '/dev/evaluation'
+      fullPath: '/dev/evaluation'
+      preLoaderRoute: typeof DevEvaluationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workflow/documents': {
+      id: '/workflow/documents'
+      path: '/documents'
+      fullPath: '/workflow/documents'
+      preLoaderRoute: typeof WorkflowDocumentsRouteImport
       parentRoute: typeof WorkflowRoute
     }
     '/workflow/packet': {
@@ -265,26 +258,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkflowPacketRouteImport
       parentRoute: typeof WorkflowRoute
     }
-    '/workflow/documents': {
-      id: '/workflow/documents'
-      path: '/documents'
-      fullPath: '/workflow/documents'
-      preLoaderRoute: typeof WorkflowDocumentsRouteImport
+    '/workflow/profile': {
+      id: '/workflow/profile'
+      path: '/profile'
+      fullPath: '/workflow/profile'
+      preLoaderRoute: typeof WorkflowProfileRouteImport
       parentRoute: typeof WorkflowRoute
     }
-    '/dev/evaluation': {
-      id: '/dev/evaluation'
-      path: '/dev/evaluation'
-      fullPath: '/dev/evaluation'
-      preLoaderRoute: typeof DevEvaluationRouteImport
-      parentRoute: typeof rootRouteImport
+    '/workflow/readiness': {
+      id: '/workflow/readiness'
+      path: '/readiness'
+      fullPath: '/workflow/readiness'
+      preLoaderRoute: typeof WorkflowReadinessRouteImport
+      parentRoute: typeof WorkflowRoute
     }
-    '/dev/adversarial': {
-      id: '/dev/adversarial'
-      path: '/dev/adversarial'
-      fullPath: '/dev/adversarial'
-      preLoaderRoute: typeof DevAdversarialRouteImport
-      parentRoute: typeof rootRouteImport
+    '/workflow/understand': {
+      id: '/workflow/understand'
+      path: '/understand'
+      fullPath: '/workflow/understand'
+      preLoaderRoute: typeof WorkflowUnderstandRouteImport
+      parentRoute: typeof WorkflowRoute
+    }
+    '/workflow/welcome': {
+      id: '/workflow/welcome'
+      path: '/welcome'
+      fullPath: '/workflow/welcome'
+      preLoaderRoute: typeof WorkflowWelcomeRouteImport
+      parentRoute: typeof WorkflowRoute
     }
   }
 }
@@ -323,3 +323,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

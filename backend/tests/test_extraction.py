@@ -19,7 +19,7 @@ def upload(client, session_id: str, document_type: str) -> str:
     response = client.post(
         f"/sessions/{session_id}/documents",
         files={"file": (f"{document_type}.pdf", PDF_BYTES, "application/pdf")},
-        data={"document_type": document_type},
+        data={"document_type": document_type, "allow_duplicate": "true"},
     )
     assert response.status_code == 201
     return response.json()["document_id"]
@@ -46,6 +46,7 @@ def test_extraction_validation_and_unconfirmed_storage(session_client) -> None:
     created = client.post(f"/sessions/{session_id}/documents/{document_id}/extraction", json=extraction("application_summary", [field("household_size", 1), field("application_date", "2026-07-10")]))
     assert created.status_code == 201
     assert {row["status"] for row in created.json()} == {"unconfirmed"}
+    assert {tuple(row["page_size_points"]) for row in created.json()} == {(612.0, 792.0)}
     assert client.get(f"/sessions/{session_id}/evaluation").status_code == 404
     assert client.post(f"/sessions/{session_id}/documents/{document_id}/extraction", json=extraction("application_summary", [field("household_size", 2)])).status_code == 409
 

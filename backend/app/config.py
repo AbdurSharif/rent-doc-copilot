@@ -102,3 +102,29 @@ def load_allowed_origins(value: str | None = None) -> list[str]:
     if "*" in origins:
         raise RuntimeError("REALDOOR_ALLOWED_ORIGINS must not contain '*' when credentials are enabled.")
     return origins
+
+
+def load_dev_reset_enabled(value: bool | None = None) -> bool:
+    """Require an explicit opt-in before exposing destructive local reset."""
+    if value is not None:
+        return value
+    return os.getenv("REALDOOR_ENABLE_DEV_RESET", "").strip().lower() == "true"
+
+
+def validate_dev_reset_path(runtime: RuntimePaths, pack: PackPaths) -> None:
+    """Refuse reset when the configured runtime root could affect valuable paths."""
+    root = runtime.root.resolve()
+    forbidden = {
+        Path("/").resolve(),
+        Path.home().resolve(),
+        project_root().resolve(),
+        pack.root.resolve(),
+    }
+    if (
+        root in forbidden
+        or root.name == "organizer-pack"
+        or root.is_relative_to(pack.root.resolve())
+    ):
+        raise RuntimeError("REALDOOR_RUNTIME_PATH is not safe for development reset.")
+    if not root.is_absolute():
+        raise RuntimeError("REALDOOR_RUNTIME_PATH must be absolute for development reset.")

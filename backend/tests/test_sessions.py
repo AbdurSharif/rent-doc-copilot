@@ -1,9 +1,15 @@
 from __future__ import annotations
 
 from hashlib import sha256
+from pathlib import Path
 from uuid import UUID
 
 import pytest
+from fastapi.testclient import TestClient
+
+from backend.app.config import RuntimePaths, load_pack_paths, project_root, validate_dev_reset_path
+from backend.app.main import create_app
+from backend.tests.conftest import PACK_PATH
 
 
 PDF_BYTES = b"%PDF-1.4\nminimal safe fixture\n%%EOF\n"
@@ -62,6 +68,28 @@ def test_pdf_upload_metadata_hash_and_safe_storage(session_client) -> None:
     listed = client.get(f"/sessions/{session_id}/documents")
     assert listed.status_code == 200
     assert listed.json() == [document]
+    content = client.get(
+        f"/sessions/{session_id}/documents/{document['document_id']}/content"
+    )
+    assert content.status_code == 200
+    assert content.headers["content-type"] == "application/pdf"
+    assert content.content == PDF_BYTES
+    assert str(runtime) not in content.headers.get("content-disposition", "")
+
+
+def test_pdf_content_is_session_scoped(session_client) -> None:
+    client, _ = session_client
+    first, second = create_session(client), create_session(client)
+    document = client.post(
+        f"/sessions/{first}/documents",
+        files={"file": ("proof.pdf", PDF_BYTES, "application/pdf")},
+    ).json()
+    assert (
+        client.get(
+            f"/sessions/{second}/documents/{document['document_id']}/content"
+        ).status_code
+        == 404
+    )
 
 
 @pytest.mark.parametrize(
@@ -73,6 +101,27 @@ def test_non_pdf_upload_fails(session_client, filename: str, mime_type: str) -> 
     session_id = create_session(client)
     response = client.post(f"/sessions/{session_id}/documents", files={"file": (filename, PDF_BYTES, mime_type)})
     assert response.status_code == 415
+
+
+def test_identical_upload_is_refused_unless_explicitly_allowed(session_client) -> None:
+    client, _ = session_client
+    session_id = create_session(client)
+    files = {"file": ("proof.pdf", PDF_BYTES, "application/pdf")}
+    assert client.post(f"/sessions/{session_id}/documents", files=files).status_code == 201
+    duplicate = client.post(
+        f"/sessions/{session_id}/documents",
+        files={"file": ("renamed.pdf", PDF_BYTES, "application/pdf")},
+    )
+    assert duplicate.status_code == 409
+    assert "identical PDF" in duplicate.json()["detail"]
+    assert len(client.get(f"/sessions/{session_id}/documents").json()) == 1
+    intentional = client.post(
+        f"/sessions/{session_id}/documents",
+        files={"file": ("intentional.pdf", PDF_BYTES, "application/pdf")},
+        data={"allow_duplicate": "true"},
+    )
+    assert intentional.status_code == 201
+    assert len(client.get(f"/sessions/{session_id}/documents").json()) == 2
 
 
 def test_empty_and_oversized_pdfs_fail(session_client, tiny_upload_client) -> None:
@@ -170,6 +219,23 @@ def test_audit_is_safe_and_session_deletion_is_verifiable(session_client, hh001_
     assert client.delete(f"/sessions/{session_id}").status_code == 404
 
 
+def test_deleting_one_session_preserves_another(session_client) -> None:
+    client, _ = session_client
+    first, second = create_session(client), create_session(client)
+    client.post(
+        f"/sessions/{first}/documents",
+        files={"file": ("first.pdf", PDF_BYTES, "application/pdf")},
+    )
+    client.post(
+        f"/sessions/{second}/documents",
+        files={"file": ("second.pdf", PDF_BYTES, "application/pdf")},
+    )
+    assert client.delete(f"/sessions/{first}").status_code == 200
+    assert client.get(f"/sessions/{first}").status_code == 404
+    assert client.get(f"/sessions/{second}").status_code == 200
+    assert len(client.get(f"/sessions/{second}/documents").json()) == 1
+
+
 def test_sessions_are_isolated_and_api_has_no_outcome_labels(session_client, hh001_payload) -> None:
     client, _ = session_client
     first, second = create_session(client), create_session(client)
@@ -179,3 +245,53 @@ def test_sessions_are_isolated_and_api_has_no_outcome_labels(session_client, hh0
     rendered = response.text.lower()
     for prohibited in ("eligible", "ineligible", "approved", "denied", "qualified", "disqualified"):
         assert prohibited not in rendered
+
+
+def test_development_reset_requires_opt_in(session_client) -> None:
+    client, _ = session_client
+    assert client.get("/dev/reset/status").json() == {"enabled": False}
+    assert client.delete("/dev/reset").status_code == 404
+
+
+def test_development_reset_removes_only_known_runtime_data(dev_reset_client) -> None:
+    client, runtime = dev_reset_client
+    first, second = create_session(client), create_session(client)
+    for session_id in (first, second):
+        assert client.post(
+            f"/sessions/{session_id}/documents",
+            files={"file": (f"{session_id}.pdf", PDF_BYTES + session_id.encode(), "application/pdf")},
+        ).status_code == 201
+    unrelated = runtime / "operator-note.txt"
+    unrelated.write_text("preserve", encoding="utf-8")
+    response = client.delete("/dev/reset")
+    assert response.status_code == 200
+    assert response.json()["removed_session_count"] == 2
+    assert unrelated.read_text(encoding="utf-8") == "preserve"
+    assert client.get(f"/sessions/{first}").status_code == 404
+    assert client.get(f"/sessions/{second}").status_code == 404
+    fresh = create_session(client)
+    assert client.get(f"/sessions/{fresh}/documents").json() == []
+
+
+@pytest.mark.parametrize("unsafe", [Path("/"), Path.home(), project_root(), PACK_PATH])
+def test_development_reset_refuses_unsafe_paths(unsafe: Path) -> None:
+    runtime = RuntimePaths(
+        root=unsafe.resolve(),
+        sessions=unsafe.resolve() / "sessions",
+        database=unsafe.resolve() / "realdoor.sqlite3",
+    )
+    with pytest.raises(RuntimeError):
+        validate_dev_reset_path(runtime, load_pack_paths(PACK_PATH))
+
+
+def test_normal_restart_preserves_session_data(tmp_path: Path) -> None:
+    runtime = tmp_path / "runtime"
+    with TestClient(create_app(str(PACK_PATH), runtime_path=str(runtime))) as first_client:
+        session_id = create_session(first_client)
+        assert first_client.post(
+            f"/sessions/{session_id}/documents",
+            files={"file": ("proof.pdf", PDF_BYTES, "application/pdf")},
+        ).status_code == 201
+    with TestClient(create_app(str(PACK_PATH), runtime_path=str(runtime))) as restarted_client:
+        assert restarted_client.get(f"/sessions/{session_id}").status_code == 200
+        assert len(restarted_client.get(f"/sessions/{session_id}/documents").json()) == 1

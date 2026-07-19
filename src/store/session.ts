@@ -48,8 +48,11 @@ interface SessionState {
   setStep: (step: number) => void;
   updateConsent: (consent: Partial<ConsentState>) => void;
   startSession: () => Promise<void>;
-  uploadAndExtract: (files: File[]) => Promise<void>;
+  uploadAndExtract: (files: File[], allowDuplicate?: boolean) => Promise<void>;
   refresh: () => Promise<void>;
+  validateStoredSession: () => Promise<boolean>;
+  startNewApplication: () => Promise<void>;
+  resetLocalTestData: () => Promise<number>;
   confirmField: (id: string) => Promise<void>;
   correctField: (id: string, value: string | number) => Promise<void>;
   markUncertain: (id: string) => Promise<void>;
@@ -90,6 +93,15 @@ function fieldId(documentId: string, fieldName: string) {
   return `${documentId}:${fieldName}`;
 }
 
+function removeStoredSession() {
+  try {
+    localStorage.removeItem("realdoor-session");
+    sessionStorage.removeItem("realdoor-session");
+  } catch {
+    /* Browser storage can be unavailable during SSR. */
+  }
+}
+
 function recordsFor(document: StoredDocument, fields: ExtractedField[]) {
   return fields.map((field): ExtractedFieldRecord => ({
     ...field,
@@ -120,9 +132,15 @@ export const useSession = create<SessionState>()(
             action,
             value,
           );
-          const updated: ExtractedFieldRecord = { ...field, ...result.field };
+          const document = get().documents.find((item) => item.document_id === field.document_id);
+          const persistedFields = document
+            ? recordsFor(document, await realdoorApi.getExtraction(sessionId, field.document_id))
+            : [{ ...field, ...result.field }];
           set((state) => ({
-            fields: { ...state.fields, [id]: updated },
+            fields: {
+              ...state.fields,
+              ...Object.fromEntries(persistedFields.map((persisted) => [persisted.id, persisted])),
+            },
             evaluation: result.evaluation,
             session: result.evaluation?.session ?? state.session,
             activeFieldId: null,
@@ -184,13 +202,13 @@ export const useSession = create<SessionState>()(
             throw failure;
           }
         },
-        uploadAndExtract: async (files) => {
+        uploadAndExtract: async (files, allowDuplicate = false) => {
           const sessionId = get().sessionId;
           if (!sessionId) throw new Error("Start a consented session before uploading documents.");
           set({ uploading: true, operationError: null });
           try {
             for (const file of files) {
-              const document = await realdoorApi.uploadDocument(sessionId, file);
+              const document = await realdoorApi.uploadDocument(sessionId, file, allowDuplicate);
               set((state) => ({
                 documents: [
                   ...state.documents.filter((item) => item.document_id !== document.document_id),
@@ -292,6 +310,61 @@ export const useSession = create<SessionState>()(
               ),
             });
           } catch (error) {
+            if (error instanceof ApiError && error.status === 404) {
+              removeStoredSession();
+              set({ ...cleanState, consent: { ...emptyConsent } });
+              return;
+            }
+            set({ operationError: errorMessage(error) });
+            throw error;
+          }
+        },
+        validateStoredSession: async () => {
+          const sessionId = get().sessionId;
+          if (!sessionId) return false;
+          try {
+            await realdoorApi.getSession(sessionId);
+            return true;
+          } catch (error) {
+            if (error instanceof ApiError && error.status === 404) {
+              removeStoredSession();
+              set({ ...cleanState, consent: { ...emptyConsent } });
+              return false;
+            }
+            set({ operationError: errorMessage(error) });
+            throw error;
+          }
+        },
+        startNewApplication: async () => {
+          set({ creatingSession: true, operationError: null });
+          removeStoredSession();
+          try {
+            const session = await realdoorApi.createSession();
+            set({
+              ...cleanState,
+              sessionId: session.session_id,
+              session,
+              creatingSession: false,
+              consent: { ...emptyConsent },
+            });
+          } catch (error) {
+            set({
+              ...cleanState,
+              creatingSession: false,
+              operationError: errorMessage(error),
+              consent: { ...emptyConsent },
+            });
+            throw error;
+          }
+        },
+        resetLocalTestData: async () => {
+          set({ operationError: null });
+          try {
+            const result = await realdoorApi.resetDevelopmentData();
+            removeStoredSession();
+            set({ ...cleanState, consent: { ...emptyConsent } });
+            return result.removed_session_count;
+          } catch (error) {
             set({ operationError: errorMessage(error) });
             throw error;
           }
@@ -310,11 +383,7 @@ export const useSession = create<SessionState>()(
               throw error;
             }
           }
-          try {
-            localStorage.removeItem("realdoor-session");
-          } catch {
-            /* Browser storage can be unavailable during SSR. */
-          }
+          removeStoredSession();
           set({ ...cleanState, consent: { ...emptyConsent } });
         },
         clearError: () => set({ operationError: null }),

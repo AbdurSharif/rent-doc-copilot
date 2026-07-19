@@ -182,6 +182,18 @@ class Database:
             for row in rows
         ]
 
+    def document_with_hash(self, session_id: str, sha256: str) -> dict[str, Any] | None:
+        with self._connection() as connection:
+            row = connection.execute(
+                "SELECT id, original_filename FROM documents WHERE session_id = ? AND sha256 = ? ORDER BY uploaded_at LIMIT 1",
+                (session_id, sha256),
+            ).fetchone()
+        return (
+            {"document_id": row["id"], "original_filename": row["original_filename"]}
+            if row
+            else None
+        )
+
     def document_for_session(self, session_id: str, document_id: str) -> dict[str, Any] | None:
         with self._connection() as connection:
             row = connection.execute(
@@ -216,7 +228,7 @@ class Database:
     def extracted_fields(self, session_id: str, document_id: str) -> list[dict[str, Any]]:
         with self._connection() as connection:
             rows = connection.execute(
-                """SELECT field_name, extracted_value_json, evidence_text, confidence, page_number, bbox_json, bbox_units, status, confirmed_value_json, created_at, updated_at
+                """SELECT field_name, extracted_value_json, evidence_text, confidence, page_number, bbox_json, bbox_units, page_size_json, status, confirmed_value_json, created_at, updated_at
                    FROM extracted_fields WHERE session_id = ? AND document_id = ? ORDER BY id""", (session_id, document_id),
             ).fetchall()
         return [self._field_row(row) for row in rows]
@@ -269,7 +281,9 @@ class Database:
 
     @staticmethod
     def _field_row(row: sqlite3.Row) -> dict[str, Any]:
-        return {"field_name": row["field_name"], "extracted_value": json.loads(row["extracted_value_json"]), "evidence_text": row["evidence_text"], "confidence": row["confidence"], "page_number": row["page_number"], "bbox": tuple(json.loads(row["bbox_json"])), "bbox_units": row["bbox_units"], "status": row["status"], "confirmed_value": json.loads(row["confirmed_value_json"]) if row["confirmed_value_json"] else None, "created_at": row["created_at"], "updated_at": row["updated_at"]}
+        bbox = json.loads(row["bbox_json"]) if row["bbox_json"] else None
+        page_size = json.loads(row["page_size_json"]) if row["page_size_json"] else None
+        return {"field_name": row["field_name"], "extracted_value": json.loads(row["extracted_value_json"]), "evidence_text": row["evidence_text"], "confidence": row["confidence"], "page_number": row["page_number"], "bbox": tuple(bbox) if bbox else None, "bbox_units": row["bbox_units"], "page_size_points": tuple(page_size) if page_size else None, "status": row["status"], "confirmed_value": json.loads(row["confirmed_value_json"]) if row["confirmed_value_json"] else None, "created_at": row["created_at"], "updated_at": row["updated_at"]}
 
     def latest_input(self, session_id: str) -> dict[str, Any] | None:
         with self._connection() as connection:

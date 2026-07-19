@@ -18,7 +18,11 @@ def create_session(client) -> str:
 
 
 def upload_fixture(client, session_id: str, file_name: str, document_type: str | None) -> str:
-    data = {"document_type": document_type} if document_type is not None else {}
+    data = (
+        {"document_type": document_type, "allow_duplicate": "true"}
+        if document_type is not None
+        else {"allow_duplicate": "true"}
+    )
     with (DOCUMENTS / file_name).open("rb") as handle:
         response = client.post(
             f"/sessions/{session_id}/documents",

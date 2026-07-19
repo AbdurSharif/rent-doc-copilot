@@ -214,8 +214,9 @@ class ExtractedField(StrictModel):
     confidence: float
     evidence_text: str | None
     page_number: int
-    bbox: tuple[float, float, float, float]
+    bbox: tuple[float, float, float, float] | None
     bbox_units: str
+    page_size_points: tuple[float, float] | None = None
     status: Literal["unconfirmed", "confirmed", "corrected", "uncertain", "rejected"]
     confirmed_value: object | None
     created_at: datetime

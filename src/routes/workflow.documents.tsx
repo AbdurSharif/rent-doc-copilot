@@ -21,6 +21,7 @@ function DocumentsPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [selectionError, setSelectionError] = useState<string | null>(null);
+  const [allowDuplicate, setAllowDuplicate] = useState(false);
   const setStep = useSession((state) => state.setStep);
   const sessionId = useSession((state) => state.sessionId);
   const documents = useSession((state) => state.documents);
@@ -118,8 +119,9 @@ function DocumentsPage() {
           disabled={!selectedFiles.length || uploading}
           onClick={async () => {
             try {
-              await uploadAndExtract(selectedFiles);
+              await uploadAndExtract(selectedFiles, allowDuplicate);
               setSelectedFiles([]);
+              setAllowDuplicate(false);
               if (inputRef.current) inputRef.current.value = "";
             } catch {
               /* Safe error text is rendered below. */
@@ -133,6 +135,15 @@ function DocumentsPage() {
           )}
           {uploading ? "Uploading and extracting…" : "Upload and extract"}
         </Button>
+        <label className="flex items-start gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={allowDuplicate}
+            onChange={(event) => setAllowDuplicate(event.target.checked)}
+          />
+          Upload an identical file intentionally. By default, the backend refuses files whose
+          SHA-256 hash already exists in this session.
+        </label>
       </section>
 
       {selectionError && (

@@ -38,6 +38,21 @@ def tiny_upload_client() -> tuple[TestClient, Path]:
 
 
 @pytest.fixture()
+def dev_reset_client() -> tuple[TestClient, Path]:
+    runtime_root = Path.cwd() / ".runtime"
+    runtime_root.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=runtime_root, prefix="realdoor-reset-test-") as runtime_dir:
+        with TestClient(
+            create_app(
+                str(PACK_PATH),
+                runtime_path=runtime_dir,
+                enable_dev_reset=True,
+            )
+        ) as test_client:
+            yield test_client, Path(runtime_dir)
+
+
+@pytest.fixture()
 def hh001_payload() -> dict[str, object]:
     return {
         "household_size": 1,

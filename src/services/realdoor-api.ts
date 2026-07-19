@@ -32,8 +32,10 @@ export interface ExtractedField {
   confidence: number;
   evidence_text: string | null;
   page_number: number;
-  bbox: [number, number, number, number];
+  bbox: [number, number, number, number] | null;
   bbox_units: string;
+  page_size_points?: [number, number] | null;
+  warnings?: string[];
   status: FieldStatus;
   confirmed_value: unknown | null;
   created_at: string;
@@ -167,6 +169,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+async function requestBlob(path: string): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`);
+  } catch {
+    throw new ApiError(`RealDoor could not reach the backend at ${API_BASE_URL}.`);
+  }
+  if (!response.ok)
+    throw new ApiError(`The document could not be opened (${response.status}).`, response.status);
+  return response.blob();
+}
+
 const segment = (value: string) => encodeURIComponent(value);
 
 export const realdoorApi = {
@@ -178,9 +192,10 @@ export const realdoorApi = {
   getSession: (sessionId: string) => request<SessionSummary>(`/sessions/${segment(sessionId)}`),
   listDocuments: (sessionId: string) =>
     request<StoredDocument[]>(`/sessions/${segment(sessionId)}/documents`),
-  uploadDocument: (sessionId: string, file: File) => {
+  uploadDocument: (sessionId: string, file: File, allowDuplicate = false) => {
     const form = new FormData();
     form.append("file", file);
+    form.append("allow_duplicate", String(allowDuplicate));
     return request<StoredDocument>(`/sessions/${segment(sessionId)}/documents`, {
       method: "POST",
       body: form,
@@ -195,6 +210,10 @@ export const realdoorApi = {
     request<ExtractedField[]>(
       `/sessions/${segment(sessionId)}/documents/${segment(documentId)}/extraction`,
     ),
+  getDocumentContent: (sessionId: string, documentId: string) =>
+    requestBlob(`/sessions/${segment(sessionId)}/documents/${segment(documentId)}/content`),
+  documentContentUrl: (sessionId: string, documentId: string) =>
+    `${API_BASE_URL}/sessions/${segment(sessionId)}/documents/${segment(documentId)}/content`,
   updateField: (
     sessionId: string,
     documentId: string,
@@ -212,6 +231,11 @@ export const realdoorApi = {
     request<RuleQAResponse>("/rules/qa", { method: "POST", body: JSON.stringify({ question }) }),
   deleteSession: (sessionId: string) =>
     request<DeletionResponse>(`/sessions/${segment(sessionId)}`, { method: "DELETE" }),
+  getDevelopmentResetStatus: () => request<{ enabled: boolean }>("/dev/reset/status"),
+  resetDevelopmentData: () =>
+    request<{ reset: boolean; removed_session_count: number }>("/dev/reset", {
+      method: "DELETE",
+    }),
 };
 
 export function errorMessage(error: unknown): string {

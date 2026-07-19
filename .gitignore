@@ -61,5 +61,6 @@ predictions.jsonl
 
 # Extraction evaluation artifacts
 .cache/
+.artifacts/
 evaluation_report.json
 adversarial_report.json

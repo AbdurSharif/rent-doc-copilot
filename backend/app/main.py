@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import os
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,14 +12,17 @@ from uuid import uuid4
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
+from starlette.responses import FileResponse
 
 from backend.app.config import (
     PackPaths,
     RuntimePaths,
     load_allowed_origins,
+    load_dev_reset_enabled,
     load_max_upload_bytes,
     load_pack_paths,
     load_runtime_paths,
+    validate_dev_reset_path,
 )
 from backend.app.models import (
     AuditEvent,
@@ -59,9 +63,17 @@ class AppState:
     database: Database
     max_upload_bytes: int
     qa_entries: dict[str, dict[str, object]]
+    dev_reset_enabled: bool
+    dev_reset_path_explicit: bool
 
 
-def _load_state(paths: PackPaths, runtime: RuntimePaths, max_upload_bytes: int) -> AppState:
+def _load_state(
+    paths: PackPaths,
+    runtime: RuntimePaths,
+    max_upload_bytes: int,
+    dev_reset_enabled: bool = False,
+    dev_reset_path_explicit: bool = False,
+) -> AppState:
     database = Database(runtime.database)
     database.initialize()
     return AppState(
@@ -72,6 +84,8 @@ def _load_state(paths: PackPaths, runtime: RuntimePaths, max_upload_bytes: int) 
         database=database,
         max_upload_bytes=max_upload_bytes,
         qa_entries=load_qa(paths.qa_gold),
+        dev_reset_enabled=dev_reset_enabled,
+        dev_reset_path_explicit=dev_reset_path_explicit,
     )
 
 
@@ -80,13 +94,20 @@ def create_app(
     runtime_path: str | None = None,
     max_upload_bytes: int | None = None,
     allowed_origins: str | None = None,
+    enable_dev_reset: bool | None = None,
 ) -> FastAPI:
     """Create the API, validating read-only rules and mutable runtime storage at startup."""
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         paths = load_pack_paths(pack_path)
         runtime = load_runtime_paths(runtime_path)
-        app.state.realdoor = _load_state(paths, runtime, load_max_upload_bytes(max_upload_bytes))
+        app.state.realdoor = _load_state(
+            paths,
+            runtime,
+            load_max_upload_bytes(max_upload_bytes),
+            load_dev_reset_enabled(enable_dev_reset),
+            runtime_path is not None or bool(os.getenv("REALDOOR_RUNTIME_PATH", "").strip()),
+        )
         yield
 
     app = FastAPI(title="RealDoor Deterministic Backend", version="0.2.0", lifespan=lifespan)
@@ -181,12 +202,21 @@ def create_app(
         request: Request,
         file: UploadFile = File(...),
         document_type: str | None = Form(default=None),
+        allow_duplicate: bool = Form(default=False),
     ) -> StoredDocument:
         state = state_for(request)
         session_or_404(state, session_id)
         document_id, original_filename, size_bytes, digest, stored_filename = await store_pdf(
             file, paths=state.runtime, session_id=session_id, maximum_bytes=state.max_upload_bytes,
         )
+        duplicate = state.database.document_with_hash(session_id, digest)
+        if duplicate is not None and not allow_duplicate:
+            duplicate_path = session_directory(state.runtime, session_id) / "documents" / stored_filename
+            duplicate_path.unlink(missing_ok=True)
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"An identical PDF is already in this session as {duplicate['original_filename']}.",
+            )
         record = state.database.add_document(
             session_id=session_id,
             document_id=document_id,
@@ -198,6 +228,25 @@ def create_app(
             sha256=digest,
         )
         return StoredDocument.model_validate(record)
+
+    @app.get("/sessions/{session_id}/documents/{document_id}/content", response_class=FileResponse)
+    def get_document_content(session_id: str, document_id: str, request: Request) -> FileResponse:
+        """Return a session-scoped uploaded PDF without exposing its storage path."""
+        state = state_for(request)
+        session_or_404(state, session_id)
+        document = state.database.document_for_session(session_id, document_id)
+        if document is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+        documents_root = (session_directory(state.runtime, session_id) / "documents").resolve()
+        document_path = (documents_root / str(document["stored_filename"])).resolve()
+        if document_path.parent != documents_root or not document_path.is_file():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored document file not found")
+        return FileResponse(
+            document_path,
+            media_type="application/pdf",
+            filename=None,
+            content_disposition_type="inline",
+        )
 
     @app.post("/sessions/{session_id}/documents/{document_id}/extraction", response_model=list[ExtractedField], status_code=status.HTTP_201_CREATED)
     def submit_extraction(session_id: str, document_id: str, payload: ExtractionSubmission, request: Request) -> list[ExtractedField]:
@@ -369,6 +418,39 @@ def create_app(
             deleted_audit_event_count=counts["audit_events"],
             runtime_directory_removed=removed,
         )
+
+    @app.get("/dev/reset/status")
+    def development_reset_status(request: Request) -> dict[str, bool]:
+        return {"enabled": state_for(request).dev_reset_enabled}
+
+    @app.delete("/dev/reset")
+    def development_reset(request: Request) -> dict[str, object]:
+        state = state_for(request)
+        if not state.dev_reset_enabled:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+        if not state.dev_reset_path_explicit:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Development reset requires an explicit absolute REALDOOR_RUNTIME_PATH.",
+            )
+        try:
+            validate_dev_reset_path(state.runtime, state.paths)
+        except RuntimeError as error:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Development reset refused because the runtime path is unsafe.",
+            ) from error
+        removed_sessions = 0
+        if state.runtime.sessions.exists():
+            removed_sessions = sum(
+                1 for path in state.runtime.sessions.iterdir() if path.is_dir()
+            )
+            shutil.rmtree(state.runtime.sessions)
+        for known_file in (state.runtime.database,):
+            known_file.unlink(missing_ok=True)
+        state.runtime.sessions.mkdir(parents=True, exist_ok=True)
+        state.database.initialize()
+        return {"reset": True, "removed_session_count": removed_sessions}
 
     return app
 
