@@ -30,3 +30,37 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Python backend
+.env
+.runtime/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest-tmp/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+*.egg-info/
+realdoor-hackathon-starter-pack/
+*.session
+
+# Backend secrets and generated files
+backend/.env
+uploads/
+sessions/
+tmp/
+predictions.jsonl
+*.sqlite3
+*.sqlite
+*.db
+
+# Extraction evaluation artifacts
+.cache/
+.artifacts/
+evaluation_report.json
+adversarial_report.json

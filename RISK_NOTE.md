@@ -15,7 +15,7 @@
 - **Vacancy hallucination.** The Discover dataset never claims a vacancy or open waitlist; every card labels availability "Unknown".
 - **Geocode precision.** Only codes `R` and `4` support exact address display.
 - **Incomplete inventory.** The Discover subset is a teaching sample only.
-- **Model disclosure.** No model is bundled; participants must disclose when Codex wires extraction.
+- **Model disclosure.** No model is bundled; participants must disclose the configured extraction provider and model.
 - **Minimal retention.** Session state is browser-local; Delete Session removes everything.
 - **Human review required.** All outputs terminate in `READY_TO_REVIEW` or `NEEDS_REVIEW`, both of which require a qualified human.
 - **Prototype vs. production.** Path A (scenario loader) is developer-only and must not appear to renters in production.
