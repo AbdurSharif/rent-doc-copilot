@@ -6,15 +6,23 @@ export function Notice({
 }: { tone?: "info" | "warn" | "safety"; title: string; children?: ReactNode }) {
   const Icon = tone === "warn" ? AlertTriangle : tone === "safety" ? ShieldCheck : Info;
   const cls =
-    tone === "warn" ? "bg-warn/40 border-warn text-warn-foreground"
-    : tone === "safety" ? "bg-sand border-border"
-    : "bg-secondary border-border";
+    tone === "warn"
+      ? "bg-[color:var(--warn)]/10 border-[color:var(--warn)]/40 text-foreground"
+      : tone === "safety"
+      ? "bg-[color:var(--mint)]/50 border-[color:var(--sage)]/60 text-foreground"
+      : "bg-muted border-border text-foreground";
+  const iconCls =
+    tone === "warn"
+      ? "text-[color:var(--warn-foreground)]"
+      : tone === "safety"
+      ? "text-[color:var(--forest)]"
+      : "text-muted-foreground";
   return (
-    <div role="note" className={`rounded-lg border p-3 flex items-start gap-2 text-sm ${cls}`}>
-      <Icon className="h-4 w-4 mt-0.5 shrink-0" aria-hidden />
+    <div role="note" className={`rounded-md border p-3 flex items-start gap-2.5 text-[13px] ${cls}`}>
+      <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${iconCls}`} aria-hidden />
       <div>
-        <div className="font-medium">{title}</div>
-        {children && <div className="mt-1 text-sm">{children}</div>}
+        <div className="font-medium text-[13px]">{title}</div>
+        {children && <div className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{children}</div>}
       </div>
     </div>
   );
@@ -22,16 +30,21 @@ export function Notice({
 
 export function ProductPrinciple() {
   return (
-    <blockquote className="sand-panel p-4 text-sm font-serif italic leading-relaxed">
-      "The system extracts, explains, retrieves, calculates, and prepares.
-      The renter confirms. A qualified human decides."
+    <blockquote
+      className="rounded-md border p-3.5 text-[13px] leading-relaxed"
+      style={{ borderColor: "var(--sage)", background: "color-mix(in oklab, var(--mint) 45%, transparent)" }}
+    >
+      <span className="text-foreground">
+        The system extracts, explains, retrieves, calculates, and prepares.
+        The renter confirms. A qualified human decides.
+      </span>
     </blockquote>
   );
 }
 
 export function DecisionBoundary() {
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-[12px] text-muted-foreground">
       No eligibility determination is included. RealDoor cannot approve, deny, rank, or predict acceptance.
     </p>
   );
