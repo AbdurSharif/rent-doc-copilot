@@ -4,8 +4,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* RealDoor design system: warm white, deep navy, muted teal, soft sand.
-   Calm, paperwork-inspired, restrained. No gradients. No neon. */
+/* RealDoor v2 design tokens.
+   Calm, professional, civic-services aesthetic.
+   Warm off-white base, deep forest primary, soft sage accents. */
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -38,37 +39,60 @@
   --color-teal-foreground: var(--teal-foreground);
   --color-warn: var(--warn);
   --color-warn-foreground: var(--warn-foreground);
+  --color-mint: var(--mint);
+  --color-sage: var(--sage);
+  --color-forest: var(--forest);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Source Serif 4", ui-serif, Georgia, serif;
+  --font-serif: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0.006 85);
-  --foreground: oklch(0.22 0.04 245);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.04 245);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.04 245);
-  --primary: oklch(0.28 0.06 245);
-  --primary-foreground: oklch(0.985 0.006 85);
-  --secondary: oklch(0.955 0.015 85);
-  --secondary-foreground: oklch(0.28 0.06 245);
-  --muted: oklch(0.955 0.012 85);
-  --muted-foreground: oklch(0.48 0.03 245);
-  --accent: oklch(0.62 0.08 200);
-  --accent-foreground: oklch(1 0 0);
-  --destructive: oklch(0.52 0.18 28);
-  --destructive-foreground: oklch(0.985 0.006 85);
-  --border: oklch(0.9 0.015 85);
-  --input: oklch(0.9 0.015 85);
-  --ring: oklch(0.62 0.08 200);
-  --sand: oklch(0.955 0.02 85);
-  --sand-foreground: oklch(0.28 0.06 245);
-  --teal: oklch(0.55 0.09 200);
-  --teal-foreground: oklch(1 0 0);
-  --warn: oklch(0.78 0.13 75);
-  --warn-foreground: oklch(0.25 0.05 60);
+  --radius: 0.5rem;
+
+  /* Base surfaces */
+  --background: #F7F6F1;
+  --foreground: #24322D;
+  --card: #FFFFFF;
+  --card-foreground: #24322D;
+  --popover: #FFFFFF;
+  --popover-foreground: #24322D;
+
+  /* Primary = deep forest (used sparingly for main actions & current step) */
+  --primary: #28493D;
+  --primary-foreground: #FFFFFF;
+
+  /* Secondary = warm neutral panel */
+  --secondary: #EEEAE1;
+  --secondary-foreground: #24322D;
+
+  /* Muted = soft warm gray for supporting text/surfaces */
+  --muted: #EEF4EF;
+  --muted-foreground: #607069;
+
+  /* Accent = medium sage (checkmarks, subtle highlights) */
+  --accent: #6F9E7D;
+  --accent-foreground: #FFFFFF;
+
+  /* Destructive = restrained muted red */
+  --destructive: #A94442;
+  --destructive-foreground: #FFFFFF;
+
+  --border: #D9DDD8;
+  --input: #D9DDD8;
+  --ring: #6F9E7D;
+
+  /* Extended palette */
+  --sand: #EEEAE1;                /* warm neutral panel */
+  --sand-foreground: #24322D;
+  --teal: #6F9E7D;                /* alias -> sage */
+  --teal-foreground: #FFFFFF;
+  --mint: #DDEDE1;                /* pale mint (highlights, success bg) */
+  --sage: #A9C7B1;                /* soft sage */
+  --forest: #28493D;              /* deep forest */
+
+  /* Warning = restrained warm amber/brown, used only when needed */
+  --warn: #C89A5B;
+  --warn-foreground: #3D2E17;
 }
 
 @layer base {
@@ -78,10 +102,16 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-feature-settings: "cv02", "cv11";
+    font-feature-settings: "cv02", "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
-  h1, h2, h3, h4 { font-family: var(--font-serif); letter-spacing: -0.01em; }
+  h1, h2, h3, h4 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.015em;
+    font-weight: 600;
+    color: var(--foreground);
+  }
   :focus-visible {
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
@@ -96,10 +126,10 @@
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 1px 2px oklch(0.22 0.04 245 / 0.04), 0 1px 3px oklch(0.22 0.04 245 / 0.02);
+  box-shadow: 0 1px 0 rgba(36, 50, 45, 0.02);
 }
 @utility sand-panel {
-  background: var(--color-sand);
+  background: var(--color-muted);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 }
